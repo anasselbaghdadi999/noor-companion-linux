@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <include domain="sharedpref" path="." />
+    <exclude domain="sharedpref" path="noor_prayer_notif_prefs.xml" />
+    <exclude domain="sharedpref" path="noor_prayer_cache_v1.xml" />
+    <include domain="file" path="." />
+    <exclude domain="file" path="audio_surahs" />
+    <exclude domain="file" path="quran_cache" />
+</full-backup-content>

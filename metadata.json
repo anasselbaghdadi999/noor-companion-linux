@@ -1,0 +1,6 @@
+{
+  "name": "Nour",
+  "description": "A comprehensive Islamic companion app featuring Quran, Azkar, Sebha, Prayer Times, Dashboard, and Multilingual support in Arabic, English, and French.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

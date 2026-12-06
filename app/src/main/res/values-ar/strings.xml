@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">نور</string>
+    <string name="widget_circular_label">الساعة الدائرية للصلاة</string>
+    <string name="widget_circular_desc">ودجت دائري يعرض التاريخ الهجري والساعة والصلاة القادمة ووقتها.</string>
+    <string name="widget_countdown_label">العد التنازلي للصلاة القادمة</string>
+    <string name="widget_countdown_desc">مستطيل بحواف دائرية يعرض التاريخ الهجري والوقت المتبقي للصلاة القادمة.</string>
+    <string name="widget_strip_label">شريط الصلوات الخمس</string>
+    <string name="widget_strip_desc">ودجت بحواف دائرية يعرض التاريخ الهجري ومواقيت الصلوات الخمس كاملة.</string>
+    <string name="widget_full_label">بطاقة مواقيت الصلاة الكاملة</string>
+    <string name="widget_full_desc">ودجت عريض ومفصل يعرض المدينة والتاريخ الهجري الكامل والعد التنازلي والصلوات الخمس.</string>
+    <string name="widget_daily_verse_label">آية اليوم</string>
+    <string name="widget_daily_verse_desc">ودجت يعرض آية قرآنية ملهمة يومياً مع ترجمتها وموضعها.</string>
+</resources>

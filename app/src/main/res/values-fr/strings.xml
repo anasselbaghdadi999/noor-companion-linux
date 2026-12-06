@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">Nour</string>
+    <string name="widget_circular_label">Horloge Circulaire des Prières</string>
+    <string name="widget_circular_desc">Widget circulaire affichant la date hégirienne, l\'heure et la prochaine prière.</string>
+    <string name="widget_countdown_label">Compte à rebours Prière</string>
+    <string name="widget_countdown_desc">Pilule compacte avec date hégirienne, compte à rebours et barre de progression.</string>
+    <string name="widget_strip_label">Bandeau des 5 Prières</string>
+    <string name="widget_strip_desc">Widget compact affichant la date hégirienne et les 5 prières quotidiennes.</string>
+    <string name="widget_full_label">Carte Complète des Prières</string>
+    <string name="widget_full_desc">Grand widget détaillé avec ville, date hégirienne complète, décompte et les 5 prières.</string>
+    <string name="widget_daily_verse_label">Verset du Jour</string>
+    <string name="widget_daily_verse_desc">Widget quotidien affichant un verset coranique inspirant et sa référence.</string>
+</resources>

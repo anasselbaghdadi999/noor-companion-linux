@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">Nour</string>
+    <string name="widget_circular_label">Prayer Clock (Circular)</string>
+    <string name="widget_circular_desc">Circular clock displaying the Hijri date, current time, and next prayer.</string>
+    <string name="widget_countdown_label">Next Prayer Countdown</string>
+    <string name="widget_countdown_desc">Compact rounded pill with Hijri date, next prayer countdown, and progress bar.</string>
+    <string name="widget_strip_label">5 Daily Prayers Bar</string>
+    <string name="widget_strip_desc">Compact horizontal bar displaying all five daily prayer times and the Hijri date.</string>
+    <string name="widget_full_label">Full Prayer Times Card</string>
+    <string name="widget_full_desc">Wide detailed widget showing your city, full Hijri date, countdown, and all five prayers.</string>
+    <string name="widget_daily_verse_label">Ayah of the Day</string>
+    <string name="widget_daily_verse_desc">Daily inspiring Quranic verse with reference.</string>
+</resources>
