@@ -16,3 +16,6 @@
 local.properties
 .env
 debug.keystore
+
+# Desktop build artifacts
+*.deb

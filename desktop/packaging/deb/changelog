@@ -1,0 +1,14 @@
+nour-companion (2.5.0) unstable; urgency=medium
+
+  * First Linux desktop release, ported from the Nour Companion 2.5.0
+    Android application.
+  * Complete Quran with 604-page mushaf, verse view, tafsir, translations,
+    search, bookmarks and hifz mode.
+  * Prayer times calculated offline for built-in cities or manual
+    coordinates, with adhan notifications, pre-prayer reminders and a
+    background daemon.
+  * Qibla bearing and dial, azkar with counters, Forty Hadith of an-Nawawi,
+    99 Names of Allah, ruqyah, tasbih and khatmah planner.
+  * Arabic, English and French interface; light, dark and sepia themes.
+
+ -- Nour Contributors <nour@localhost>  Mon, 07 Dec 2026 12:00:00 +0000

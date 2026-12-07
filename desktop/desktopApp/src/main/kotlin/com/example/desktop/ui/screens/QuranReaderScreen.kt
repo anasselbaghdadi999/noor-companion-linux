@@ -1,0 +1,842 @@
+package com.example.desktop.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.TextDecrease
+import androidx.compose.material.icons.filled.TextIncrease
+import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.data.quran.Ayah
+import com.example.data.quran.QuranReadingStyle
+import com.example.data.quran.QuranRepository
+import com.example.data.quran.QuranReciter
+import com.example.desktop.DesktopState
+import com.example.desktop.platform.NourAudio
+import com.example.desktop.platform.RecitationDownloader
+import com.example.desktop.ui.components.NoorCard
+import com.example.desktop.ui.localizeDigits
+import com.example.desktop.ui.theme.QuranFontFamily
+import com.example.desktop.ui.tr
+import com.example.localization.AppLanguage
+import com.example.ui.theme.SepiaPaperBackground
+import com.example.ui.theme.SepiaPaperBorder
+import com.example.ui.theme.SepiaPaperInk
+import com.example.ui.theme.SepiaPaperSurface
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+@Composable
+fun QuranReader(state: DesktopState, surahNumber: Int) {
+    val language = state.language
+    val surah = QuranRepository.surahByNumber(surahNumber)
+    val ayahs = remember(surahNumber) { QuranRepository.loadSurahAyahs(surahNumber) }
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val clipboard = LocalClipboardManager.current
+    val initialPage = state.pendingPage
+    var readingStyle by remember(surahNumber) {
+        mutableStateOf(
+            if (initialPage != null) QuranReadingStyle.PAGES_604 else state.snapshot.quranReadingStyle
+        )
+    }
+    var showTafsir by remember { mutableStateOf<Ayah?>(null) }
+    var showMenu by remember { mutableStateOf(false) }
+    var revealed by remember(surahNumber) { mutableStateOf(emptySet<Int>()) }
+    var page by remember(surahNumber) {
+        mutableStateOf(initialPage ?: QuranRepository.pageForAyah(surahNumber, 1))
+    }
+    val audio = NourAudio.state
+
+    LaunchedEffect(state.focusedAyah, ayahs.size) {
+        if (readingStyle == QuranReadingStyle.PAGES_604) {
+            val focused = state.focusedAyah?.let { id -> ayahs.firstOrNull { it.id == id } }
+            if (focused != null) page = QuranRepository.pageForAyah(surahNumber, focused.ayahNumber)
+        } else {
+            val focused = state.focusedAyah
+            if (focused != null) {
+                val index = ayahs.indexOfFirst { it.id == focused }
+                if (index >= 0) listState.animateScrollToItem(index + 1)
+            }
+        }
+    }
+
+    LaunchedEffect(surahNumber) {
+        state.refreshDownloads()
+        state.pendingPage = null
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = { state.closeSurah() }) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, null)
+            }
+            Column(Modifier.weight(1f)) {
+                Text(
+                    "سورة ${surah.arabicName}",
+                    fontFamily = QuranFontFamily,
+                    fontSize = 26.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+                Text(
+                    when (language) {
+                        AppLanguage.ARABIC -> "${revelationLabel(surah, language)} • ${localizeDigits(surah.versesCount, language)} آية • الجزء ${localizeDigits(surah.juz, language)}"
+                        AppLanguage.ENGLISH -> "Surah ${surah.englishName} • ${surah.versesCount} verses • Juz ${surah.juz}"
+                        AppLanguage.FRENCH -> "Sourate ${surah.frenchName} • ${surah.versesCount} versets • Juz ${surah.juz}"
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            FilterChip(
+                selected = readingStyle == QuranReadingStyle.VERSE_BY_VERSE,
+                onClick = { readingStyle = QuranReadingStyle.VERSE_BY_VERSE },
+                label = { Text(tr(language, "آية آية", "Verses", "Verset")) }
+            )
+            Spacer(Modifier.width(6.dp))
+            FilterChip(
+                selected = readingStyle == QuranReadingStyle.CONTINUOUS_MUSHAF,
+                onClick = { readingStyle = QuranReadingStyle.CONTINUOUS_MUSHAF },
+                label = { Text(tr(language, "مصحف", "Mushaf", "Mushaf")) }
+            )
+            Spacer(Modifier.width(6.dp))
+            FilterChip(
+                selected = readingStyle == QuranReadingStyle.PAGES_604,
+                onClick = { readingStyle = QuranReadingStyle.PAGES_604 },
+                label = { Text(tr(language, "604 صفحة", "604 pages", "604 pages")) }
+            )
+            Spacer(Modifier.width(10.dp))
+            IconButton(onClick = { state.bumpQuranFont(-1) }) {
+                Icon(Icons.Filled.TextDecrease, null, Modifier.size(20.dp))
+            }
+            Text(
+                localizeDigits(state.snapshot.quranFontSizeSp, language),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            IconButton(onClick = { state.bumpQuranFont(1) }) {
+                Icon(Icons.Filled.TextIncrease, null, Modifier.size(20.dp))
+            }
+            Spacer(Modifier.width(4.dp))
+            if (audio.playing || audio.loading) {
+                IconButton(onClick = { NourAudio.togglePlayPause() }) {
+                    Icon(
+                        if (audio.playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                        null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
+                IconButton(onClick = { NourAudio.stop() }) {
+                    Icon(Icons.Filled.Stop, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            } else {
+                IconButton(onClick = {
+                    val local = state.localAudioFile(surahNumber)
+                    if (local.isFile) {
+                        NourAudio.playFile(local, "سورة ${surah.arabicName}")
+                    } else {
+                        NourAudio.playUrl(
+                            state.snapshot.selectedReciter.surahUrl(surahNumber),
+                            "سورة ${surah.arabicName}"
+                        )
+                    }
+                }) {
+                    Icon(Icons.Filled.PlayArrow, null, tint = MaterialTheme.colorScheme.primary)
+                }
+            }
+            if (state.downloadingSurah == surahNumber) {
+                LinearProgressIndicator(
+                    progress = { state.downloadProgress },
+                    modifier = Modifier.width(80.dp)
+                )
+            } else {
+                IconButton(onClick = {
+                    scope.launch {
+                        state.downloadingSurah = surahNumber
+                        state.downloadProgress = 0f
+                        runCatching {
+                            RecitationDownloader.download(
+                                state.paths,
+                                state.snapshot.selectedReciter,
+                                surahNumber
+                            ) { state.downloadProgress = it }
+                        }.onSuccess {
+                            state.refreshDownloads()
+                            state.message = tr(language, "تم تحميل السورة للاستماع دون اتصال", "Surah downloaded for offline listening", "Sourate téléchargée")
+                        }.onFailure {
+                            state.message = tr(language, "تعذر التحميل: ${it.message}", "Download failed: ${it.message}", "Échec : ${it.message}")
+                        }
+                        state.downloadingSurah = null
+                    }
+                }) {
+                    Icon(
+                        if (state.localAudioExists(surahNumber)) Icons.Filled.Check else Icons.Filled.Download,
+                        null,
+                        tint = if (state.localAudioExists(surahNumber)) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            Box {
+                IconButton(onClick = { showMenu = true }) {
+                    Icon(Icons.Filled.MoreVert, null)
+                }
+                DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
+                    DropdownMenuItem(
+                        text = { Text(tr(language, "الوضع الورقي (سيبيًا)", "Sepia paper mode", "Mode papier sépia")) },
+                        trailingIcon = {
+                            Switch(
+                                checked = state.snapshot.isMushafSepiaMode,
+                                onCheckedChange = { state.setSepia(it) }
+                            )
+                        },
+                        onClick = { state.setSepia(!state.snapshot.isMushafSepiaMode) }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(tr(language, "وضع الحفظ (إخفاء النص)", "Hifz hide mode", "Mode mémorisation")) },
+                        trailingIcon = {
+                            Switch(
+                                checked = state.snapshot.isHifzHideMode,
+                                onCheckedChange = { state.setHifzHide(it) }
+                            )
+                        },
+                        onClick = { state.setHifzHide(!state.snapshot.isHifzHideMode) }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(tr(language, "صوت القارئ", "Reciter", "Récitateur")) },
+                        onClick = { showMenu = false }
+                    )
+                    QuranReciter.entries.forEach { reciter ->
+                        DropdownMenuItem(
+                            text = { Text(state.t(reciter.nameKey)) },
+                            leadingIcon = {
+                                if (reciter == state.snapshot.selectedReciter) {
+                                    Icon(Icons.Filled.Check, null, Modifier.size(16.dp))
+                                }
+                            },
+                            onClick = {
+                                state.setReciter(reciter)
+                                showMenu = false
+                            }
+                        )
+                    }
+                }
+            }
+        }
+
+        if (audio.title.isNotBlank() && (audio.playing || audio.loading)) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Filled.VolumeUp, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.secondary)
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    audio.title,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f)
+                )
+                listOf(0.75f, 1f, 1.25f, 1.5f).forEach { rate ->
+                    TextButton(onClick = { NourAudio.setRate(rate) }) {
+                        Text(
+                            "${rate}x",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (audio.rate == rate) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
+
+        when (readingStyle) {
+            QuranReadingStyle.PAGES_604 -> PageReader(
+                state = state,
+                surahNumber = surahNumber,
+                page = page,
+                onPageChange = { page = it },
+                onTafsir = { showTafsir = it }
+            )
+            QuranReadingStyle.CONTINUOUS_MUSHAF -> ContinuousReader(
+                state = state,
+                surahNumber = surahNumber,
+                ayahs = ayahs,
+                onTafsir = { showTafsir = it }
+            )
+            QuranReadingStyle.VERSE_BY_VERSE -> LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                    start = 28.dp, end = 28.dp, bottom = 28.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                item(key = "header") {
+                    ReaderHeader(state, surahNumber, language)
+                }
+                items(ayahs, key = { it.id }) { ayah ->
+                    val hidden = state.snapshot.isHifzHideMode &&
+                        ayah.id !in revealed &&
+                        ayah.ayahNumber != 1
+                    AyahCard(
+                        state = state,
+                        ayah = ayah,
+                        hidden = hidden,
+                        focused = state.focusedAyah == ayah.id,
+                        onReveal = { revealed = revealed + ayah.id },
+                        onTap = {
+                            state.focusedAyah = ayah.id
+                            state.markLastRead(surahNumber, ayah.ayahNumber)
+                        },
+                        onTafsir = { showTafsir = ayah },
+                        onCopy = {
+                            clipboard.setText(
+                                AnnotatedString(
+                                    "${ayah.arabicText}\n\nسورة ${ayah.surahArabicName} — الآية ${ayah.ayahNumber}"
+                                )
+                            )
+                            state.message = tr(language, "تم النسخ", "Copied", "Copié")
+                        },
+                        onPlay = {
+                            val url = state.snapshot.selectedReciter.ayahUrl(surahNumber, ayah.ayahNumber)
+                                ?: state.snapshot.selectedReciter.surahUrl(surahNumber)
+                            NourAudio.playUrl(url, "سورة ${ayah.surahArabicName} • ${ayah.ayahNumber}")
+                        }
+                    )
+                }
+                item(key = "footer") {
+                    ReaderFooter(state, surahNumber, language)
+                }
+            }
+        }
+    }
+
+    showTafsir?.let { ayah ->
+        AlertDialog(
+            onDismissRequest = { showTafsir = null },
+            title = {
+                Text(
+                    tr(language, "تفسير الآية ${ayah.ayahNumber}", "Tafsir of ayah ${ayah.ayahNumber}", "Tafsir du verset ${ayah.ayahNumber}")
+                )
+            },
+            text = {
+                Box(Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState())) {
+                    Column {
+                        Text(
+                            ayah.arabicText,
+                            fontFamily = QuranFontFamily,
+                            fontSize = 22.sp,
+                            lineHeight = 40.sp,
+                            textAlign = TextAlign.Right,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        Text(
+                            ayah.tafsirText.ifBlank {
+                                tr(
+                                    language,
+                                    "التفسير غير متوفر لهذه الآية في الملف المرفق. يمكنك قراءة الترجمة أدناه.",
+                                    "Tafsir is not bundled for this ayah. The translation is shown below.",
+                                    "Le tafsir n'est pas inclus pour ce verset. La traduction est ci-dessous."
+                                )
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            lineHeight = 26.sp
+                        )
+                        if (language != AppLanguage.ARABIC) {
+                            val translation = when (language) {
+                                AppLanguage.ENGLISH -> ayah.englishTranslation
+                                AppLanguage.FRENCH -> ayah.frenchTranslation
+                                else -> ""
+                            }
+                            if (translation.isNotBlank()) {
+                                Spacer(Modifier.height(14.dp))
+                                Text(
+                                    translation,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showTafsir = null }) {
+                    Text(tr(language, "إغلاق", "Close", "Fermer"))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    state.toggleBookmark(surahNumber, ayah.ayahNumber)
+                    showTafsir = null
+                }) {
+                    Text(tr(language, "حفظ الآية", "Bookmark", "Enregistrer"))
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun ReaderHeader(state: DesktopState, surahNumber: Int, language: AppLanguage) {
+    val surah = QuranRepository.surahByNumber(surahNumber)
+    val sepia = state.snapshot.isMushafSepiaMode
+    val background = if (sepia) SepiaPaperSurface else MaterialTheme.colorScheme.surface
+    val ink = if (sepia) SepiaPaperInk else MaterialTheme.colorScheme.onSurface
+    val border = if (sepia) SepiaPaperBorder else MaterialTheme.colorScheme.outlineVariant
+    Box(
+        Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(22.dp))
+            .background(background)
+            .padding(22.dp)
+    ) {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                "سورة ${surah.arabicName}",
+                fontFamily = QuranFontFamily,
+                fontSize = 32.sp,
+                fontWeight = FontWeight.Bold,
+                color = if (sepia) SepiaPaperInk else MaterialTheme.colorScheme.primary
+            )
+            Text(
+                when (language) {
+                    AppLanguage.ARABIC -> "${revelationLabel(surah, language)} • ${localizeDigits(surah.versesCount, language)} آية"
+                    AppLanguage.ENGLISH -> "${surah.englishMeaning} • ${surah.versesCount} verses"
+                    AppLanguage.FRENCH -> "${surah.frenchMeaning} • ${surah.versesCount} versets"
+                },
+                style = MaterialTheme.typography.labelSmall,
+                color = if (sepia) SepiaPaperInk.copy(alpha = 0.7f) else MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (surahNumber != 1 && surahNumber != 9) {
+                Spacer(Modifier.height(14.dp))
+                Text(
+                    "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",
+                    fontFamily = QuranFontFamily,
+                    fontSize = 27.sp,
+                    color = ink
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+            Box(Modifier.fillMaxWidth().height(1.dp).background(border.copy(alpha = 0.5f)))
+            Spacer(Modifier.height(8.dp))
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    tr(language, "الجزء ${surah.juz}", "Juz ${surah.juz}", "Juz ${surah.juz}"),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (sepia) SepiaPaperInk.copy(alpha = 0.6f) else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (state.snapshot.lastReadPosition?.surahNumber == surahNumber) {
+                    Text(
+                        tr(
+                            language,
+                            "آخر موضع: الآية ${state.snapshot.lastReadPosition!!.ayahNumber}",
+                            "Last read: ayah ${state.snapshot.lastReadPosition!!.ayahNumber}",
+                            "Dernier verset : ${state.snapshot.lastReadPosition!!.ayahNumber}"
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (sepia) SepiaPaperInk.copy(alpha = 0.6f) else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AyahCard(
+    state: DesktopState,
+    ayah: Ayah,
+    hidden: Boolean,
+    focused: Boolean,
+    onReveal: () -> Unit,
+    onTap: () -> Unit,
+    onTafsir: () -> Unit,
+    onCopy: () -> Unit,
+    onPlay: () -> Unit
+) {
+    val language = state.language
+    val sepia = state.snapshot.isMushafSepiaMode
+    val bookmarked = state.isBookmarked(ayah.surahNumber, ayah.ayahNumber)
+    val background = when {
+        focused -> MaterialTheme.colorScheme.primary.copy(alpha = 0.07f)
+        sepia -> SepiaPaperSurface
+        else -> MaterialTheme.colorScheme.surface
+    }
+    Column(
+        Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(background)
+            .clickable { onTap() }
+            .padding(18.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(30.dp)
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    localizeDigits(ayah.ayahNumber, language),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+            Spacer(Modifier.weight(1f))
+            if (focused) {
+                Text(
+                    tr(language, "موضع القراءة", "Reading position", "Position de lecture"),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        if (hidden) {
+            Box(
+                Modifier.fillMaxWidth().height(64.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.06f))
+                    .clickable { onReveal() },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    tr(language, "وضع الحفظ — اضغط للكشف", "Hifz mode — click to reveal", "Mode mémorisation — cliquez"),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+        } else {
+            Text(
+                ayah.arabicText,
+                fontFamily = QuranFontFamily,
+                fontSize = state.snapshot.quranFontSizeSp.sp,
+                lineHeight = (state.snapshot.quranFontSizeSp * 2.05f).sp,
+                color = if (sepia) SepiaPaperInk else MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Right,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+        if (language != AppLanguage.ARABIC && !hidden) {
+            val translation = when (language) {
+                AppLanguage.ENGLISH -> ayah.englishTranslation
+                AppLanguage.FRENCH -> ayah.frenchTranslation
+                else -> ""
+            }
+            if (translation.isNotBlank()) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    translation,
+                    style = MaterialTheme.typography.bodyMedium,
+                    lineHeight = 24.sp,
+                    color = if (sepia) SepiaPaperInk.copy(alpha = 0.75f) else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = { state.toggleBookmark(ayah.surahNumber, ayah.ayahNumber) }) {
+                Icon(
+                    if (bookmarked) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
+                    contentDescription = tr(language, "حفظ", "Bookmark", "Favori"),
+                    modifier = Modifier.size(18.dp),
+                    tint = if (bookmarked) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.outline
+                )
+            }
+            IconButton(onClick = onTafsir) {
+                Icon(
+                    Icons.Filled.MenuBook,
+                    contentDescription = tr(language, "تفسير", "Tafsir", "Tafsir"),
+                    modifier = Modifier.size(18.dp),
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
+            IconButton(onClick = onCopy) {
+                Icon(Icons.Filled.ContentCopy, null, Modifier.size(17.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            IconButton(onClick = onPlay) {
+                Icon(Icons.Filled.PlayArrow, null, Modifier.size(19.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Spacer(Modifier.weight(1f))
+            TextButton(onClick = { state.markLastRead(ayah.surahNumber, ayah.ayahNumber) }) {
+                Text(
+                    tr(language, "علّم موضع القراءة", "Save position", "Marquer la position"),
+                    style = MaterialTheme.typography.labelSmall
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ContinuousReader(
+    state: DesktopState,
+    surahNumber: Int,
+    ayahs: List<Ayah>,
+    onTafsir: (Ayah) -> Unit
+) {
+    val sepia = state.snapshot.isMushafSepiaMode
+    val surah = QuranRepository.surahByNumber(surahNumber)
+    val body = remember(ayahs) {
+        ayahs.joinToString(" ") { "${it.arabicText} ﴿${it.ayahNumber}﴾" }
+    }
+    Column(
+        Modifier.fillMaxSize().padding(horizontal = 28.dp).padding(bottom = 24.dp)
+            .verticalScroll(rememberScrollState())
+    ) {
+        Box(
+            Modifier.fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .background(if (sepia) SepiaPaperSurface else MaterialTheme.colorScheme.surface)
+                .padding(24.dp)
+        ) {
+            Column (horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    "سورة ${surah.arabicName}",
+                    fontFamily = QuranFontFamily,
+                    fontSize = 28.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (sepia) SepiaPaperInk else MaterialTheme.colorScheme.primary
+                )
+                if (surahNumber != 1 && surahNumber != 9) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",
+                        fontFamily = QuranFontFamily,
+                        fontSize = 24.sp,
+                        color = if (sepia) SepiaPaperInk else MaterialTheme.colorScheme.onSurface
+                    )
+                }
+                Spacer(Modifier.height(18.dp))
+                Text(
+                    body,
+                    fontFamily = QuranFontFamily,
+                    fontSize = (state.snapshot.quranFontSizeSp + 2).sp,
+                    lineHeight = (state.snapshot.quranFontSizeSp * 2.2f).sp,
+                    textAlign = TextAlign.Justify,
+                    color = if (sepia) SepiaPaperInk else MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(Modifier.height(18.dp))
+                Text(
+                    tr(
+                        language = state.language,
+                        "لعرض التفسير والحفظ والنسخ، بدّل إلى وضع «آية آية».",
+                        "Switch to “Verses” for tafsir, bookmarks and copy actions.",
+                        "Passez en mode « Verset » pour le tafsir, les favoris et la copie."
+                    ),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PageReader(
+    state: DesktopState,
+    surahNumber: Int,
+    page: Int,
+    onPageChange: (Int) -> Unit,
+    onTafsir: (Ayah) -> Unit
+) {
+    val language = state.language
+    val sepia = state.snapshot.isMushafSepiaMode
+    val content = remember(page) { QuranRepository.pageContent(page) }
+    Column(Modifier.fillMaxSize()) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 28.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            OutlinedButton(onClick = { onPageChange((page - 1).coerceAtLeast(1)) }, enabled = page > 1) {
+                Text(tr(language, "السابقة", "Previous", "Précédente"))
+            }
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
+            ) {
+                Text(
+                    tr(language, "صفحة ${localizeDigits(page, language)} / ٦٠٤", "Page ${page} / 604", "Page ${page} / 604"),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+            Text(
+                tr(language, "الجزء ${content.juzNumber}", "Juz ${content.juzNumber}", "Juz ${content.juzNumber}"),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.weight(1f))
+            OutlinedButton(onClick = { onPageChange((page + 1).coerceAtMost(604)) }, enabled = page < 604) {
+                Text(tr(language, "التالية", "Next", "Suivante"))
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Column(
+            Modifier.fillMaxSize()
+                .padding(horizontal = 28.dp)
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = 24.dp)
+        ) {
+            Box(
+                Modifier.fillMaxWidth()
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(if (sepia) SepiaPaperSurface else MaterialTheme.colorScheme.surface)
+                    .padding(26.dp)
+            ) {
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        tr(language, "المصحف الشريف — الصفحة ${page}", "Mushaf — page ${page}", "Mushaf — page ${page}"),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (sepia) SepiaPaperInk.copy(alpha = 0.6f) else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    content.slices.forEach { slice ->
+                        if (slice.startsSurah) {
+                            Text(
+                                "سورة ${slice.surah.arabicName}",
+                                fontFamily = QuranFontFamily,
+                                fontSize = 24.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (sepia) SepiaPaperInk else MaterialTheme.colorScheme.primary
+                            )
+                            Spacer(Modifier.height(4.dp))
+                        }
+                        Text(
+                            text = slice.ayahs.joinToString(" ") { "${it.arabicText} ﴿${it.ayahNumber}﴾" },
+                            fontFamily = QuranFontFamily,
+                            fontSize = (state.snapshot.quranFontSizeSp + 1).sp,
+                            lineHeight = (state.snapshot.quranFontSizeSp * 2.15f).sp,
+                            textAlign = TextAlign.Justify,
+                            color = if (sepia) SepiaPaperInk else MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(Modifier.height(10.dp))
+                    }
+                    val first = content.slices.firstOrNull()?.ayahs?.firstOrNull()
+                    if (first != null) {
+                        TextButton(onClick = { onTafsir(first) }) {
+                            Text(tr(language, "تفسير أول آية في الصفحة", "Tafsir of the first ayah", "Tafsir du premier verset"))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReaderFooter(state: DesktopState, surahNumber: Int, language: AppLanguage) {
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 14.dp),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        OutlinedButton(
+            onClick = { state.openSurah((surahNumber - 1).coerceAtLeast(1)) },
+            enabled = surahNumber > 1
+        ) {
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, null, Modifier.size(16.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(tr(language, "السورة السابقة", "Previous surah", "Sourate précédente"))
+        }
+        Button(onClick = {
+            state.syncKhatmahFromPage(QuranRepository.pageForAyah(surahNumber, 1))
+        }) {
+            Text(tr(language, "مزامنة الختمة", "Sync khatmah", "Synchroniser"))
+        }
+        OutlinedButton(
+            onClick = { state.openSurah((surahNumber + 1).coerceAtMost(114)) },
+            enabled = surahNumber < 114
+        ) {
+            Text(tr(language, "السورة التالية", "Next surah", "Sourate suivante"))
+            Spacer(Modifier.width(6.dp))
+            Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.size(16.dp))
+        }
+    }
+}
+
+
+private fun revelationLabel(
+    surah: com.example.data.quran.CuratedSurah,
+    language: AppLanguage
+): String = when (surah.revelationType) {
+    com.example.data.quran.RevelationType.MECCAN -> tr(language, "مكية", "Meccan", "Mecquoise")
+    com.example.data.quran.RevelationType.MEDINAN -> tr(language, "مدنية", "Medinan", "Médinoise")
+}

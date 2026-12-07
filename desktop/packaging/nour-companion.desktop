@@ -1,0 +1,20 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Nour Companion
+Name[ar]=نور — رفيقك اليومي
+Name[fr]=Nour — votre compagnon
+GenericName=Islamic Companion
+GenericName[ar]=رفيق المسلم
+Comment=Quran, prayer times, qibla, azkar and khatmah
+Comment[ar]=القرآن الكريم ومواقيت الصلاة والقبلة والأذكار وختمة القرآن
+Comment[fr]=Coran, horaires de prière, qibla, azkar et khatmah
+Exec=nour-companion
+Icon=nour-companion
+TryExec=nour-companion
+StartupWMClass=com-example-desktop-MainKt
+Terminal=false
+StartupNotify=true
+Categories=Education;
+Keywords=quran;islam;prayer;azkar;qibla;tasbih;hadith;
+Keywords[ar]=قرآن;إسلام;صلاة;أذكار;قبلة;تسبيح;حديث;

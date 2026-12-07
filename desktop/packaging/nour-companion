@@ -1,0 +1,22 @@
+#!/bin/sh
+# Nour Companion launcher. Runs the bundled private runtime so the app works
+# on any amd64 Linux desktop without a system-wide Java installation.
+set -e
+
+APP_DIR=/opt/nour-companion
+JAVA="$APP_DIR/runtime/bin/java"
+
+if [ ! -x "$JAVA" ]; then
+    echo "Nour Companion: bundled runtime not found at $JAVA" >&2
+    exit 1
+fi
+
+# NOUR_JAVA_OPTS may add extra JVM flags (word splitting is intentional).
+exec "$JAVA" \
+    -Dfile.encoding=UTF-8 \
+    -Dsun.jnu.encoding=UTF-8 \
+    -Dawt.useSystemAAFontSettings=on \
+    -Dswing.aatext=true \
+    ${NOUR_JAVA_OPTS:-} \
+    -cp "$APP_DIR/app/nour-companion.jar:$APP_DIR/app/lib/*" \
+    com.example.desktop.MainKt "$@"

@@ -1,0 +1,13 @@
+#!/bin/sh
+set -e
+
+if command -v update-desktop-database >/dev/null 2>&1; then
+    update-desktop-database -q /usr/share/applications >/dev/null 2>&1 || true
+fi
+if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+    gtk-update-icon-cache -qtf /usr/share/icons/hicolor >/dev/null 2>&1 || true
+fi
+
+# Explicitly preserve user data on purge. Settings, bookmarks and audio
+# remain in ~/.config/nour-companion and ~/.local/share/nour-companion.
+exit 0

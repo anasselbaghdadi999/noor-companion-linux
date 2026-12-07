@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.nour.Companion</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>Nour Companion</name>
+  <name xml:lang="ar">نور</name>
+  <name xml:lang="fr">Nour</name>
+  <summary>Quran, prayer times and daily worship</summary>
+  <summary xml:lang="ar">القرآن الكريم ومواقيت الصلاة والأذكار</summary>
+  <summary xml:lang="fr">Coran, horaires de prière et adoration quotidienne</summary>
+  <description>
+    <p>
+      A native Linux desktop companion for Muslims: the complete Quran with
+      tafsir and translations, prayer times with adhan reminders, qibla
+      direction, azkar, the Forty Hadith of an-Nawawi, the 99 Names of Allah,
+      authentic ruqyah, a digital tasbih and a Quran khatmah planner.
+    </p>
+  </description>
+  <launchable type="desktop-id">nour-companion.desktop</launchable>
+  <developer id="com.nour">
+    <name>Nour Contributors</name>
+  </developer>
+  <url type="homepage">https://github.com/nour-companion</url>
+  <content_rating type="oars-1.1"/>
+  <categories>
+    <category>Education</category>
+    <category>Utility</category>
+  </categories>
+  <keywords>
+    <keyword>quran</keyword>
+    <keyword>islam</keyword>
+    <keyword>prayer</keyword>
+    <keyword>azkar</keyword>
+    <keyword>qibla</keyword>
+  </keywords>
+  <releases>
+    <release version="2.5.0" date="2026-12-07"/>
+  </releases>
+</component>
