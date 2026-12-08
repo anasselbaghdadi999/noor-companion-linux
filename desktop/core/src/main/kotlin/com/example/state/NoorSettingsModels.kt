@@ -77,6 +77,7 @@ data class NoorSettingsSnapshot(
         QuranReadingStyle.VERSE_BY_VERSE
     },
     val isMushafSepiaMode: Boolean = false,
+    val isInlineTafsirMode: Boolean = false,
     val isHifzHideMode: Boolean = false,
     val khatmahAutoSyncEnabled: Boolean = true,
     val fridayRemindersEnabled: Boolean = true,

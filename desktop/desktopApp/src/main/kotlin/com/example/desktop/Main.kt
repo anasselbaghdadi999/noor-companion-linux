@@ -42,7 +42,7 @@ fun main(args: Array<String>) {
                 Usage: nour-companion [--daemon] [--version] [--help]
 
                   --daemon        run the prayer/khatmah reminder daemon without a window
-                  --screen=ROUTE  open a specific screen (quran, prayer, qibla, azkar, ...)
+                  --screen=ROUTE  open a specific screen (quran, prayer, azkar, ...)
                   --surah=N       open the Quran reader at surah N
                   --version       print the version and exit
                   --help          show this message

@@ -111,8 +111,6 @@ data class DailyPrayerSchedule(
     val methodId: Int,
     val asrHanafi: Boolean,
     val hijriDateText: String,
-    val qiblaBearingDegrees: Double,
-    val distanceToMeccaKm: Double,
     val nightMarks: NightMarks,
     val source: PrayerDataSource,
     val dateKey: String
@@ -223,14 +221,12 @@ object CuratedPrayerCities {
 }
 
 /**
- * Pure astronomical NOAA/Meeus solar prayer calculation engine, Qibla spherical geometry,
+ * Pure astronomical NOAA/Meeus solar prayer calculation engine,
  * and tabular Hijri date converter. Provides zero-latency, 100% deterministic offline accuracy
  * anywhere on Earth down to the exact second.
  */
 object PrayerTimesCalculator {
 
-    private const val KAABA_LAT_DEG = 21.422487
-    private const val KAABA_LON_DEG = 39.826206
     private const val EARTH_RADIUS_KM = 6371.0
     const val POST_ADHAN_GRACE_SECONDS = 30L * 60L
     const val POST_ADHAN_GRACE_MILLIS = POST_ADHAN_GRACE_SECONDS * 1_000L
@@ -363,8 +359,6 @@ object PrayerTimesCalculator {
             methodId = methodId,
             asrHanafi = asrHanafi,
             hijriDateText = hijriResult.formattedHijri(language),
-            qiblaBearingDegrees = computeQiblaBearing(latitude, longitude),
-            distanceToMeccaKm = computeDistanceToMeccaKm(latitude, longitude),
             nightMarks = nightMarks,
             source = PrayerDataSource.ASTRONOMICAL_PRECISION,
             dateKey = String.format(Locale.US, "%04d-%02d-%02d", year, month, day)
@@ -548,25 +542,6 @@ object PrayerTimesCalculator {
         } else {
             PrayerStatus.UPCOMING
         }
-    }
-
-    fun computeQiblaBearing(latitudeDeg: Double, longitudeDeg: Double): Double {
-        val phi1 = toRad(latitudeDeg)
-        val phi2 = toRad(KAABA_LAT_DEG)
-        val deltaLambda = toRad(KAABA_LON_DEG - longitudeDeg)
-        val y = sin(deltaLambda) * cos(phi2)
-        val x = cos(phi1) * sin(phi2) - sin(phi1) * cos(phi2) * cos(deltaLambda)
-        return fixAngle(toDeg(atan2(y, x)))
-    }
-
-    fun computeDistanceToMeccaKm(latitudeDeg: Double, longitudeDeg: Double): Double {
-        val dLat = toRad(KAABA_LAT_DEG - latitudeDeg)
-        val dLon = toRad(KAABA_LON_DEG - longitudeDeg)
-        val a = sin(dLat / 2) * sin(dLat / 2) +
-            cos(toRad(latitudeDeg)) * cos(toRad(KAABA_LAT_DEG)) *
-            sin(dLon / 2) * sin(dLon / 2)
-        val c = 2 * atan2(sqrt(a), sqrt((1 - a).coerceAtLeast(0.0)))
-        return EARTH_RADIUS_KM * c
     }
 
     fun computeNightMarks(sunsetHours: Double, fajrHours: Double): NightMarks {

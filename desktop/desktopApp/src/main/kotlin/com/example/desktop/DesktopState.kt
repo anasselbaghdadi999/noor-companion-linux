@@ -236,6 +236,28 @@ class DesktopState(
 
     fun setSepia(enabled: Boolean) = update { it.copy(isMushafSepiaMode = enabled) }
 
+    fun setInlineTafsir(enabled: Boolean) = update { it.copy(isInlineTafsirMode = enabled) }
+
+    /** Move an existing bookmark to a new ayah, keeping its label, or add if missing. */
+    fun updateQuranBookmark(existingId: String, surah: Int, ayah: Int) {
+        update {
+            val existing = it.quranBookmarks.firstOrNull { b -> b.id == existingId }
+            val updated = QuranBookmark(
+                surahNumber = surah,
+                ayahNumber = ayah,
+                timestampMillis = System.currentTimeMillis(),
+                id = "$surah:$ayah",
+                label = existing?.label.orEmpty()
+            )
+            it.copy(
+                quranBookmarks = (it.quranBookmarks.filterNot { b -> b.id == existingId || b.id == updated.id } + updated)
+                    .sortedByDescending { b -> b.timestampMillis },
+                quranBookmark = updated
+            )
+        }
+        message = t(StringKey.QURAN_BOOKMARK_UPDATED_TOAST)
+    }
+
     fun setHifzHide(enabled: Boolean) = update { it.copy(isHifzHideMode = enabled) }
 
     fun toggleHadithFavorite(id: Int) = update {

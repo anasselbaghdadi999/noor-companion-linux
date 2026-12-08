@@ -24,6 +24,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Check
@@ -47,6 +48,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -105,6 +107,7 @@ fun QuranReader(state: DesktopState, surahNumber: Int) {
         )
     }
     var showTafsir by remember { mutableStateOf<Ayah?>(null) }
+    var bookmarkTarget by remember { mutableStateOf<Ayah?>(null) }
     var showMenu by remember { mutableStateOf(false) }
     var revealed by remember(surahNumber) { mutableStateOf(emptySet<Int>()) }
     var page by remember(surahNumber) {
@@ -184,6 +187,15 @@ fun QuranReader(state: DesktopState, surahNumber: Int) {
             )
             IconButton(onClick = { state.bumpQuranFont(1) }) {
                 Icon(Icons.Filled.TextIncrease, null, Modifier.size(20.dp))
+            }
+            IconButton(onClick = { state.setInlineTafsir(!state.snapshot.isInlineTafsirMode) }) {
+                Icon(
+                    Icons.Filled.AutoStories,
+                    contentDescription = tr(language, "التفسير أسفل الآيات", "Inline tafsir", "Tafsir sous les versets"),
+                    modifier = Modifier.size(20.dp),
+                    tint = if (state.snapshot.isInlineTafsirMode) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
             Spacer(Modifier.width(4.dp))
             if (audio.playing || audio.loading) {
@@ -358,6 +370,15 @@ fun QuranReader(state: DesktopState, surahNumber: Int) {
                             state.markLastRead(surahNumber, ayah.ayahNumber)
                         },
                         onTafsir = { showTafsir = ayah },
+                        onBookmark = {
+                            if (state.isBookmarked(ayah.surahNumber, ayah.ayahNumber)) {
+                                state.toggleBookmark(ayah.surahNumber, ayah.ayahNumber)
+                            } else if (state.snapshot.quranBookmarks.isNotEmpty()) {
+                                bookmarkTarget = ayah
+                            } else {
+                                state.toggleBookmark(ayah.surahNumber, ayah.ayahNumber)
+                            }
+                        },
                         onCopy = {
                             clipboard.setText(
                                 AnnotatedString(
@@ -445,6 +466,72 @@ fun QuranReader(state: DesktopState, surahNumber: Int) {
             }
         )
     }
+
+    bookmarkTarget?.let { ayah ->
+        BookmarkUpdateDialog(state, ayah, onDismiss = { bookmarkTarget = null })
+    }
+}
+
+@Composable
+private fun BookmarkUpdateDialog(state: DesktopState, ayah: Ayah, onDismiss: () -> Unit) {
+    val language = state.language
+    val bookmarks = state.snapshot.quranBookmarks.sortedByDescending { it.timestampMillis }
+    var selectedId by remember(bookmarks) { mutableStateOf(bookmarks.firstOrNull()?.id) }
+    var addNew by remember(bookmarks) { mutableStateOf(bookmarks.isEmpty()) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(tr(language, "موضع العلامة", "Bookmark position", "Position du signet")) },
+        text = {
+            Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                Text(
+                    tr(
+                        language,
+                        "توجد علامات محفوظة. حدّث موضع علامة سابقة لهذه الآية أو أضف علامة جديدة.",
+                        "You already have bookmarks. Move an existing one to this ayah or add a new one.",
+                        "Vous avez déjà des signets. Déplacez-en un vers ce verset ou ajoutez-en un nouveau."
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(10.dp))
+                bookmarks.forEach { bm ->
+                    val surah = QuranRepository.surahByNumber(bm.surahNumber)
+                    Row(
+                        Modifier.fillMaxWidth().clickable { addNew = false; selectedId = bm.id }
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RadioButton(selected = !addNew && selectedId == bm.id, onClick = { addNew = false; selectedId = bm.id })
+                        Column(Modifier.weight(1f)) {
+                            Text("سورة ${surah.arabicName} — ${localizeDigits(bm.ayahNumber, language)}", fontWeight = FontWeight.Medium)
+                            if (bm.label.isNotBlank()) Text(bm.label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+                Row(
+                    Modifier.fillMaxWidth().clickable { addNew = true }.padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    RadioButton(selected = addNew, onClick = { addNew = true })
+                    Text(tr(language, "إضافة علامة جديدة", "Add a new bookmark", "Ajouter un nouveau signet"))
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = {
+                val id = selectedId
+                if (!addNew && id != null) {
+                    state.updateQuranBookmark(id, ayah.surahNumber, ayah.ayahNumber)
+                } else {
+                    state.toggleBookmark(ayah.surahNumber, ayah.ayahNumber)
+                }
+                onDismiss()
+            }) {
+                Text(tr(language, "حفظ", "Save", "Enregistrer"))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr(language, "إلغاء", "Cancel", "Annuler")) } }
+    )
 }
 
 @Composable
@@ -525,6 +612,7 @@ private fun AyahCard(
     onReveal: () -> Unit,
     onTap: () -> Unit,
     onTafsir: () -> Unit,
+    onBookmark: () -> Unit,
     onCopy: () -> Unit,
     onPlay: () -> Unit
 ) {
@@ -607,9 +695,34 @@ private fun AyahCard(
                 )
             }
         }
+        if (state.snapshot.isInlineTafsirMode && !hidden && ayah.tafsirText.isNotBlank()) {
+            Spacer(Modifier.height(10.dp))
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.06f)
+            ) {
+                Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                    Text(
+                        tr(language, "التفسير الميسر", "Tafsir Al-Muyassar", "Tafsir Al-Muyassar"),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        ayah.tafsirText,
+                        fontFamily = QuranFontFamily,
+                        fontSize = 16.sp,
+                        lineHeight = 28.sp,
+                        textAlign = TextAlign.Right,
+                        color = if (sepia) SepiaPaperInk else MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
+        }
         Spacer(Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { state.toggleBookmark(ayah.surahNumber, ayah.ayahNumber) }) {
+            IconButton(onClick = onBookmark) {
                 Icon(
                     if (bookmarked) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
                     contentDescription = tr(language, "حفظ", "Bookmark", "Favori"),
@@ -690,6 +803,10 @@ private fun ContinuousReader(
                     textAlign = TextAlign.Justify,
                     color = if (sepia) SepiaPaperInk else MaterialTheme.colorScheme.onSurface
                 )
+                if (state.snapshot.isInlineTafsirMode) {
+                    Spacer(Modifier.height(18.dp))
+                    InlineTafsirList(state, ayahs)
+                }
                 Spacer(Modifier.height(18.dp))
                 Text(
                     tr(
@@ -790,12 +907,54 @@ private fun PageReader(
                         )
                         Spacer(Modifier.height(10.dp))
                     }
+                    val pageAyahs = content.slices.flatMap { it.ayahs }
+                    if (state.snapshot.isInlineTafsirMode) {
+                        Spacer(Modifier.height(14.dp))
+                        InlineTafsirList(state, pageAyahs)
+                    }
                     val first = content.slices.firstOrNull()?.ayahs?.firstOrNull()
                     if (first != null) {
                         TextButton(onClick = { onTafsir(first) }) {
                             Text(tr(language, "تفسير أول آية في الصفحة", "Tafsir of the first ayah", "Tafsir du premier verset"))
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun InlineTafsirList(state: DesktopState, ayahs: List<Ayah>) {
+    val language = state.language
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        ayahs.filter { it.tafsirText.isNotBlank() }.forEach { ayah ->
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.05f),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(Modifier.padding(12.dp)) {
+                    Text(
+                        tr(
+                            language,
+                            "تفسير الآية ${localizeDigits(ayah.ayahNumber, language)}",
+                            "Tafsir of ayah ${ayah.ayahNumber}",
+                            "Tafsir du verset ${ayah.ayahNumber}"
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        ayah.tafsirText,
+                        fontFamily = QuranFontFamily,
+                        fontSize = 15.sp,
+                        lineHeight = 27.sp,
+                        textAlign = TextAlign.Right,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
                 }
             }
         }

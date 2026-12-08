@@ -188,11 +188,8 @@ enum class StringKey {
     HIJRI_NEXT_DAY,
     OK_ACTION,
     CANCEL_ACTION,
-    QIBLA_COMPASS_TITLE,
-    QIBLA_DEGREES_LABEL,
     DISTANCE_TO_MECCA,
     KM_UNIT,
-    COMPASS_LIVE_SENSOR,
     COMPASS_STATIC_BEARING,
     MIDNIGHT_SUNNAH,
     LAST_THIRD_NIGHT,
@@ -204,25 +201,6 @@ enum class StringKey {
     LOCATION_RATIONALE_MSG,
     LOCATION_OPEN_SETTINGS,
 
-    // Qibla Direction Finder
-    NAV_QIBLA,
-    TITLE_QIBLA,
-    SUBTITLE_QIBLA,
-    OPEN_QIBLA_FINDER,
-    QIBLA_ALIGNED_STATUS,
-    QIBLA_TURN_RIGHT,
-    QIBLA_TURN_LEFT,
-    QIBLA_DEVICE_HEADING,
-    QIBLA_MAGNETIC_DECLINATION,
-    QIBLA_CALIBRATION_HIGH,
-    QIBLA_CALIBRATION_MEDIUM,
-    QIBLA_CALIBRATION_LOW_TIP,
-    QIBLA_NO_SENSOR_TITLE,
-    QIBLA_NO_SENSOR_DESC,
-    QIBLA_NORTH_SHORT,
-    QIBLA_EAST_SHORT,
-    QIBLA_SOUTH_SHORT,
-    QIBLA_WEST_SHORT,
 
     // Interactive & Common Actions
     DAILY_VERSE,
@@ -254,8 +232,6 @@ enum class StringKey {
     WIDGET_COUNTDOWN_AFTER,
     WIDGET_COUNTDOWN_AGO,
 
-    // Qibla Tilt & Calibration
-    QIBLA_TILT_WARNING,
 
     // Prayer Alert Modes & Adhan Service
     PRAYER_ALERT_MODE_TITLE,
@@ -284,6 +260,7 @@ enum class StringKey {
     QURAN_SURAH_SEARCH_HINT,
     QURAN_SURAH_SEARCH_MATCHES,
     QURAN_BOOKMARKS_TITLE,
+    QURAN_BOOKMARK_UPDATED_TOAST,
     QURAN_ADD_BOOKMARK,
     QURAN_BOOKMARK_LABEL_HINT,
     QURAN_NO_BOOKMARKS,
@@ -386,9 +363,6 @@ enum class StringKey {
     LOCATION_MODE_MANUAL,
     OFFLINE_CITIES_COUNT,
 
-    // Qibla Calibration
-    QIBLA_CALIBRATION_WAVE_TITLE,
-    QIBLA_CALIBRATION_WAVE_DESC,
 
     // Islamic Treasures Modules
     ISLAMIC_TREASURES_TITLE,
@@ -475,7 +449,6 @@ enum class StringKey {
     FASTING_REMINDERS_SETTING_TITLE,
     FASTING_REMINDERS_SETTING_DESC,
 
-    // Batch 3: TimeZone, High-Latitude, Offsets & AR Qibla
     TIMEZONE_SETTING_TITLE,
     TIMEZONE_AUTO_SYSTEM,
     HIGH_LATITUDE_TITLE,
@@ -486,9 +459,6 @@ enum class StringKey {
     MANUAL_OFFSETS_TITLE,
     MANUAL_OFFSETS_DESC,
     MINUTES_SHORT,
-    QIBLA_AR_MODE_TOGGLE,
-    QIBLA_AR_CAMERA_PERMISSION,
-    QIBLA_AR_UNAVAILABLE,
 
     // Batch 4: Reader Sepia/Hifz, Speed & Khatmah Auto-Sync
     QURAN_SEPIA_MODE,
@@ -721,11 +691,8 @@ object Translations {
         StringKey.HIJRI_NEXT_DAY to "اليوم التالي",
         StringKey.OK_ACTION to "موافق",
         StringKey.CANCEL_ACTION to "إلغاء",
-        StringKey.QIBLA_COMPASS_TITLE to "اتجاه القبلة والليل الشرعي",
-        StringKey.QIBLA_DEGREES_LABEL to "زاوية القبلة",
         StringKey.DISTANCE_TO_MECCA to "المسافة إلى مكة",
         StringKey.KM_UNIT to "كم",
-        StringKey.COMPASS_LIVE_SENSOR to "بوصلة حية عبر مستشعر الهاتف",
         StringKey.COMPASS_STATIC_BEARING to "الاتجاه الفلكي من الشمال الحقيقي",
         StringKey.MIDNIGHT_SUNNAH to "منتصف الليل الشرعي",
         StringKey.LAST_THIRD_NIGHT to "الثلث الأخير (القيام)",
@@ -734,28 +701,9 @@ object Translations {
         StringKey.REFRESH_TIMES to "تحديث المواقيت",
         StringKey.TOMORROW_PREFIX to "غداً",
         StringKey.DEFAULT_CITY_CASABLANCA to "الدار البيضاء، المغرب",
-        StringKey.LOCATION_RATIONALE_MSG to "نحتاج إذن الموقع الجغرافي فقط لحساب مواقيت الصلاة واتجاه القبلة بدقة 100% لمدينتك الحالية.",
+        StringKey.LOCATION_RATIONALE_MSG to "نحتاج إذن الموقع الجغرافي فقط لحساب مواقيت الصلاة بدقة 100% لمدينتك الحالية.",
         StringKey.LOCATION_OPEN_SETTINGS to "إعدادات التطبيق",
 
-        // Qibla Direction Finder
-        StringKey.NAV_QIBLA to "القبلة",
-        StringKey.TITLE_QIBLA to "محدد اتجاه القبلة",
-        StringKey.SUBTITLE_QIBLA to "بوصلة حية لتحديد اتجاه الكعبة المشرفة بدقة",
-        StringKey.OPEN_QIBLA_FINDER to "فتح بوصلة القبلة الكاملة",
-        StringKey.QIBLA_ALIGNED_STATUS to "أنت تواجه القبلة الآن",
-        StringKey.QIBLA_TURN_RIGHT to "أدر الهاتف لليمين بمقدار",
-        StringKey.QIBLA_TURN_LEFT to "أدر الهاتف لليسار بمقدار",
-        StringKey.QIBLA_DEVICE_HEADING to "اتجاه الهاتف",
-        StringKey.QIBLA_MAGNETIC_DECLINATION to "الانحراف المغناطيسي",
-        StringKey.QIBLA_CALIBRATION_HIGH to "دقة المستشعر: عالية ومستقرة",
-        StringKey.QIBLA_CALIBRATION_MEDIUM to "دقة المستشعر: متوسطة",
-        StringKey.QIBLA_CALIBRATION_LOW_TIP to "لتحسين الدقة: حرّك الهاتف على شكل رقم 8 في الهواء وأبعده عن المعادن.",
-        StringKey.QIBLA_NO_SENSOR_TITLE to "مستشعر البوصلة غير متوفر في هذا الجهاز",
-        StringKey.QIBLA_NO_SENSOR_DESC to "يعرض المؤشر الزاوية الفلكية الدقيقة للقبلة بالنسبة للشمال الحقيقي.",
-        StringKey.QIBLA_NORTH_SHORT to "ش",
-        StringKey.QIBLA_EAST_SHORT to "قر",
-        StringKey.QIBLA_SOUTH_SHORT to "ج",
-        StringKey.QIBLA_WEST_SHORT to "غ",
 
         // Azkar & Sebha (Step 3)
         StringKey.AZKAR_COMPLETED to "اكتمل",
@@ -816,7 +764,6 @@ object Translations {
         StringKey.WIDGET_COUNTDOWN_AFTER to "بعد",
         StringKey.WIDGET_COUNTDOWN_AGO to "قبل",
         StringKey.STATUS_RECENT_ADHAN to "أذّن قبل قليل",
-        StringKey.QIBLA_TILT_WARNING to "أبقِ الهاتف أفقياً بشكل مستوٍ للحصول على دقة البوصلة المغناطيسية",
         StringKey.PRAYER_ALERT_MODE_TITLE to "صوت وطريقة تنبيه الأذان",
         StringKey.ALERT_MODE_FULL_ADHAN to "أذان كامل",
         StringKey.ALERT_MODE_SHORT_TAKBEER to "تكبير قصير",
@@ -839,6 +786,7 @@ object Translations {
         StringKey.QURAN_SURAH_SEARCH_HINT to "ابحث عن كلمة في هذه السورة...",
         StringKey.QURAN_SURAH_SEARCH_MATCHES to "آيات مطابقة في السورة",
         StringKey.QURAN_BOOKMARKS_TITLE to "العلامات المرجعية المحفوظة",
+        StringKey.QURAN_BOOKMARK_UPDATED_TOAST to "تم تحديث موضع العلامة بنجاح",
         StringKey.QURAN_ADD_BOOKMARK to "إضافة علامة",
         StringKey.QURAN_BOOKMARK_LABEL_HINT to "تسمية اختيارية (مثال: ورد الصباح)",
         StringKey.QURAN_NO_BOOKMARKS to "لا توجد علامات مرجعية محفوظة بعد",
@@ -923,8 +871,6 @@ object Translations {
         StringKey.LOCATION_MODE_AUTO to "تلقائي (GPS)",
         StringKey.LOCATION_MODE_MANUAL to "يدوي (المدن)",
         StringKey.OFFLINE_CITIES_COUNT to "قاعدة بيانات المدن بدون إنترنت",
-        StringKey.QIBLA_CALIBRATION_WAVE_TITLE to "تحتاج البوصلة إلى معايرة",
-        StringKey.QIBLA_CALIBRATION_WAVE_DESC to "حرّك الهاتف في الهواء على شكل رقم 8 بعيداً عن المعادن والمغناطيس.",
         StringKey.ISLAMIC_TREASURES_TITLE to "الكنوز الإسلامية",
         StringKey.NAV_NAWAWI_HADITH to "الأربعون النووية",
         StringKey.TITLE_NAWAWI_HADITH to "الأربعون النووية",
@@ -1007,7 +953,6 @@ object Translations {
         StringKey.FASTING_REMINDERS_SETTING_TITLE to "تذكير الصيام المستحب",
         StringKey.FASTING_REMINDERS_SETTING_DESC to "تنبيه مسائي قبل صيام الإثنين والخميس والأيام البيض (13-14-15 هـ)",
 
-        // Batch 3: TimeZone, High-Latitude, Offsets & AR Qibla
         StringKey.TIMEZONE_SETTING_TITLE to "المنطقة الزمنية للحساب",
         StringKey.TIMEZONE_AUTO_SYSTEM to "تلقائي حسب الجهاز والمدينة",
         StringKey.HIGH_LATITUDE_TITLE to "قاعدة خطوط العرض العليا",
@@ -1018,9 +963,6 @@ object Translations {
         StringKey.MANUAL_OFFSETS_TITLE to "التعديل اليدوي للدقائق",
         StringKey.MANUAL_OFFSETS_DESC to "ضبط كل صلاة يدوياً (-30 إلى +30 دقيقة) لمطابقة المسجد المحلي",
         StringKey.MINUTES_SHORT to "د",
-        StringKey.QIBLA_AR_MODE_TOGGLE to "وضع الكاميرا (AR)",
-        StringKey.QIBLA_AR_CAMERA_PERMISSION to "اسمح بالوصول للكاميرا لعرض مؤشر القبلة بالواقع المعزز",
-        StringKey.QIBLA_AR_UNAVAILABLE to "الكاميرا غير متاحة على هذا الجهاز",
 
         // Batch 4: Reader Sepia/Hifz, Speed & Khatmah Auto-Sync
         StringKey.QURAN_SEPIA_MODE to "وضع الورق الدافئ (سيبيا)",
@@ -1252,11 +1194,8 @@ object Translations {
         StringKey.HIJRI_NEXT_DAY to "Next day",
         StringKey.OK_ACTION to "OK",
         StringKey.CANCEL_ACTION to "Cancel",
-        StringKey.QIBLA_COMPASS_TITLE to "Qibla Compass & Night Divisions",
-        StringKey.QIBLA_DEGREES_LABEL to "Qibla Bearing",
         StringKey.DISTANCE_TO_MECCA to "Distance to Makkah",
         StringKey.KM_UNIT to "km",
-        StringKey.COMPASS_LIVE_SENSOR to "Live device compass sensor",
         StringKey.COMPASS_STATIC_BEARING to "True North astronomical bearing",
         StringKey.MIDNIGHT_SUNNAH to "Islamic Midnight",
         StringKey.LAST_THIRD_NIGHT to "Last Third of Night",
@@ -1265,28 +1204,9 @@ object Translations {
         StringKey.REFRESH_TIMES to "Refresh Timings",
         StringKey.TOMORROW_PREFIX to "Tomorrow",
         StringKey.DEFAULT_CITY_CASABLANCA to "Casablanca, Morocco",
-        StringKey.LOCATION_RATIONALE_MSG to "Location access is used strictly on-device to calculate 100% accurate prayer times and Qibla direction for where you are.",
+        StringKey.LOCATION_RATIONALE_MSG to "Location access is used strictly on-device to calculate 100% accurate prayer times for where you are.",
         StringKey.LOCATION_OPEN_SETTINGS to "App Settings",
 
-        // Qibla Direction Finder
-        StringKey.NAV_QIBLA to "Qibla",
-        StringKey.TITLE_QIBLA to "Qibla Finder",
-        StringKey.SUBTITLE_QIBLA to "Live compass sensor guide to the Holy Kaaba",
-        StringKey.OPEN_QIBLA_FINDER to "Open Full Qibla Finder",
-        StringKey.QIBLA_ALIGNED_STATUS to "You are facing the Qibla",
-        StringKey.QIBLA_TURN_RIGHT to "Turn phone right by",
-        StringKey.QIBLA_TURN_LEFT to "Turn phone left by",
-        StringKey.QIBLA_DEVICE_HEADING to "Heading",
-        StringKey.QIBLA_MAGNETIC_DECLINATION to "Magnetic Declination",
-        StringKey.QIBLA_CALIBRATION_HIGH to "Compass Accuracy: High",
-        StringKey.QIBLA_CALIBRATION_MEDIUM to "Compass Accuracy: Medium",
-        StringKey.QIBLA_CALIBRATION_LOW_TIP to "Low magnetic accuracy: wave your phone in a figure-8 motion away from metal.",
-        StringKey.QIBLA_NO_SENSOR_TITLE to "Compass sensor unavailable on this device",
-        StringKey.QIBLA_NO_SENSOR_DESC to "Showing exact astronomical Qibla angle relative to True North.",
-        StringKey.QIBLA_NORTH_SHORT to "N",
-        StringKey.QIBLA_EAST_SHORT to "E",
-        StringKey.QIBLA_SOUTH_SHORT to "S",
-        StringKey.QIBLA_WEST_SHORT to "W",
 
         // Azkar & Sebha (Step 3)
         StringKey.AZKAR_COMPLETED to "Completed",
@@ -1347,7 +1267,6 @@ object Translations {
         StringKey.WIDGET_COUNTDOWN_AFTER to "In",
         StringKey.WIDGET_COUNTDOWN_AGO to "ago",
         StringKey.STATUS_RECENT_ADHAN to "Adhan Called",
-        StringKey.QIBLA_TILT_WARNING to "Keep phone horizontal / flat for accurate magnetic azimuth reading",
         StringKey.PRAYER_ALERT_MODE_TITLE to "Adhan Audio & Alert Mode",
         StringKey.ALERT_MODE_FULL_ADHAN to "Full Adhan",
         StringKey.ALERT_MODE_SHORT_TAKBEER to "Short Takbeer",
@@ -1370,6 +1289,7 @@ object Translations {
         StringKey.QURAN_SURAH_SEARCH_HINT to "Search a word in this Surah...",
         StringKey.QURAN_SURAH_SEARCH_MATCHES to "Matching ayahs in this Surah",
         StringKey.QURAN_BOOKMARKS_TITLE to "Saved Bookmarks",
+        StringKey.QURAN_BOOKMARK_UPDATED_TOAST to "Bookmark updated successfully",
         StringKey.QURAN_ADD_BOOKMARK to "Add Bookmark",
         StringKey.QURAN_BOOKMARK_LABEL_HINT to "Optional label (e.g. Morning Wird)",
         StringKey.QURAN_NO_BOOKMARKS to "No saved bookmarks yet",
@@ -1454,8 +1374,6 @@ object Translations {
         StringKey.LOCATION_MODE_AUTO to "Auto (GPS)",
         StringKey.LOCATION_MODE_MANUAL to "Manual (Offline Cities)",
         StringKey.OFFLINE_CITIES_COUNT to "Offline Cities Database",
-        StringKey.QIBLA_CALIBRATION_WAVE_TITLE to "Compass Calibration Needed",
-        StringKey.QIBLA_CALIBRATION_WAVE_DESC to "Move your phone slowly in a figure-8 motion away from metal or magnets.",
         StringKey.ISLAMIC_TREASURES_TITLE to "Islamic Treasures",
         StringKey.NAV_NAWAWI_HADITH to "40 Nawawi",
         StringKey.TITLE_NAWAWI_HADITH to "40 Nawawi Hadiths",
@@ -1538,7 +1456,6 @@ object Translations {
         StringKey.FASTING_REMINDERS_SETTING_TITLE to "Sunnah Fasting Reminders",
         StringKey.FASTING_REMINDERS_SETTING_DESC to "Evening reminder before Mondays, Thursdays, and the White Days (13th-15th Hijri)",
 
-        // Batch 3: TimeZone, High-Latitude, Offsets & AR Qibla
         StringKey.TIMEZONE_SETTING_TITLE to "Calculation Time Zone",
         StringKey.TIMEZONE_AUTO_SYSTEM to "Automatic (City & System)",
         StringKey.HIGH_LATITUDE_TITLE to "High-Latitude Adjustment",
@@ -1549,9 +1466,6 @@ object Translations {
         StringKey.MANUAL_OFFSETS_TITLE to "Manual Prayer Offsets",
         StringKey.MANUAL_OFFSETS_DESC to "Fine-tune each prayer (-30 to +30 min) to match your local masjid",
         StringKey.MINUTES_SHORT to "m",
-        StringKey.QIBLA_AR_MODE_TOGGLE to "Camera View (AR)",
-        StringKey.QIBLA_AR_CAMERA_PERMISSION to "Allow camera access to view the Qibla direction over your surroundings",
-        StringKey.QIBLA_AR_UNAVAILABLE to "Camera is unavailable on this device",
 
         // Batch 4: Reader Sepia/Hifz, Speed & Khatmah Auto-Sync
         StringKey.QURAN_SEPIA_MODE to "Warm Paper (Sepia)",
@@ -1783,11 +1697,8 @@ object Translations {
         StringKey.HIJRI_NEXT_DAY to "Jour suivant",
         StringKey.OK_ACTION to "OK",
         StringKey.CANCEL_ACTION to "Annuler",
-        StringKey.QIBLA_COMPASS_TITLE to "Boussole Qibla & Tiers de la nuit",
-        StringKey.QIBLA_DEGREES_LABEL to "Direction Qibla",
         StringKey.DISTANCE_TO_MECCA to "Distance de La Mecque",
         StringKey.KM_UNIT to "km",
-        StringKey.COMPASS_LIVE_SENSOR to "Boussole en direct via capteur",
         StringKey.COMPASS_STATIC_BEARING to "Azimut astronomique depuis le Nord vrai",
         StringKey.MIDNIGHT_SUNNAH to "Milieu de la nuit islamique",
         StringKey.LAST_THIRD_NIGHT to "Dernier tiers de la nuit",
@@ -1796,28 +1707,9 @@ object Translations {
         StringKey.REFRESH_TIMES to "Actualiser les horaires",
         StringKey.TOMORROW_PREFIX to "Demain",
         StringKey.DEFAULT_CITY_CASABLANCA to "Casablanca, Maroc",
-        StringKey.LOCATION_RATIONALE_MSG to "La position est utilisée uniquement sur l'appareil pour calculer les horaires de prière et la Qibla avec une précision de 100 %.",
+        StringKey.LOCATION_RATIONALE_MSG to "La position est utilisée uniquement sur l'appareil pour calculer les horaires de prière avec une précision de 100 %.",
         StringKey.LOCATION_OPEN_SETTINGS to "Paramètres",
 
-        // Qibla Direction Finder
-        StringKey.NAV_QIBLA to "Qibla",
-        StringKey.TITLE_QIBLA to "Boussole Qibla",
-        StringKey.SUBTITLE_QIBLA to "Localisateur précis de la Kaaba via capteur boussole",
-        StringKey.OPEN_QIBLA_FINDER to "Ouvrir la boussole Qibla",
-        StringKey.QIBLA_ALIGNED_STATUS to "Vous faites face à la Qibla",
-        StringKey.QIBLA_TURN_RIGHT to "Tournez à droite de",
-        StringKey.QIBLA_TURN_LEFT to "Tournez à gauche de",
-        StringKey.QIBLA_DEVICE_HEADING to "Cap actuel",
-        StringKey.QIBLA_MAGNETIC_DECLINATION to "Déclinaison magnétique",
-        StringKey.QIBLA_CALIBRATION_HIGH to "Précision du capteur : Élevée",
-        StringKey.QIBLA_CALIBRATION_MEDIUM to "Précision du capteur : Moyenne",
-        StringKey.QIBLA_CALIBRATION_LOW_TIP to "Calibrez en dessinant un 8 dans l'air loin des objets métalliques.",
-        StringKey.QIBLA_NO_SENSOR_TITLE to "Capteur boussole indisponible sur cet appareil",
-        StringKey.QIBLA_NO_SENSOR_DESC to "Affichage de l'angle astronomique exact par rapport au Nord vrai.",
-        StringKey.QIBLA_NORTH_SHORT to "N",
-        StringKey.QIBLA_EAST_SHORT to "E",
-        StringKey.QIBLA_SOUTH_SHORT to "S",
-        StringKey.QIBLA_WEST_SHORT to "O",
 
         // Azkar & Sebha (Step 3)
         StringKey.AZKAR_COMPLETED to "Terminé",
@@ -1878,7 +1770,6 @@ object Translations {
         StringKey.WIDGET_COUNTDOWN_AFTER to "Dans",
         StringKey.WIDGET_COUNTDOWN_AGO to "Il y a",
         StringKey.STATUS_RECENT_ADHAN to "Adhan récent",
-        StringKey.QIBLA_TILT_WARNING to "Gardez le téléphone bien à plat pour une boussole précise",
         StringKey.PRAYER_ALERT_MODE_TITLE to "Mode audio et alerte de l'Adhan",
         StringKey.ALERT_MODE_FULL_ADHAN to "Adhan complet",
         StringKey.ALERT_MODE_SHORT_TAKBEER to "Takbir court",
@@ -1901,6 +1792,7 @@ object Translations {
         StringKey.QURAN_SURAH_SEARCH_HINT to "Rechercher un mot dans cette sourate...",
         StringKey.QURAN_SURAH_SEARCH_MATCHES to "Versets correspondants dans cette sourate",
         StringKey.QURAN_BOOKMARKS_TITLE to "Signets enregistrés",
+        StringKey.QURAN_BOOKMARK_UPDATED_TOAST to "Signet déplacé avec succès",
         StringKey.QURAN_ADD_BOOKMARK to "Ajouter un signet",
         StringKey.QURAN_BOOKMARK_LABEL_HINT to "Libellé optionnel (ex: Lecture du matin)",
         StringKey.QURAN_NO_BOOKMARKS to "Aucun signet enregistré",
@@ -1985,8 +1877,6 @@ object Translations {
         StringKey.LOCATION_MODE_AUTO to "Automatique (GPS)",
         StringKey.LOCATION_MODE_MANUAL to "Manuel (Villes hors-ligne)",
         StringKey.OFFLINE_CITIES_COUNT to "Villes disponibles hors-ligne",
-        StringKey.QIBLA_CALIBRATION_WAVE_TITLE to "Calibrage requis",
-        StringKey.QIBLA_CALIBRATION_WAVE_DESC to "Faites un mouvement en 8 dans l'air loin des objets métalliques.",
         StringKey.ISLAMIC_TREASURES_TITLE to "Trésors Islamiques",
         StringKey.NAV_NAWAWI_HADITH to "40 Nawawi",
         StringKey.TITLE_NAWAWI_HADITH to "Les 40 Hadiths An-Nawawi",
@@ -2069,7 +1959,6 @@ object Translations {
         StringKey.FASTING_REMINDERS_SETTING_TITLE to "Rappels du jeûne surérogatoire",
         StringKey.FASTING_REMINDERS_SETTING_DESC to "Rappel la veille des lundis, jeudis et Jours Blancs (13-14-15 Hégire)",
 
-        // Batch 3: TimeZone, High-Latitude, Offsets & AR Qibla
         StringKey.TIMEZONE_SETTING_TITLE to "Fuseau horaire de calcul",
         StringKey.TIMEZONE_AUTO_SYSTEM to "Automatique (Ville & Système)",
         StringKey.HIGH_LATITUDE_TITLE to "Règle des hautes latitudes",
@@ -2080,9 +1969,6 @@ object Translations {
         StringKey.MANUAL_OFFSETS_TITLE to "Ajustements manuels (minutes)",
         StringKey.MANUAL_OFFSETS_DESC to "Ajustez chaque prière (-30 à +30 min) selon votre mosquée locale",
         StringKey.MINUTES_SHORT to "m",
-        StringKey.QIBLA_AR_MODE_TOGGLE to "Vue Caméra (RA)",
-        StringKey.QIBLA_AR_CAMERA_PERMISSION to "Autorisez la caméra pour afficher l'indicateur Qibla en réalité augmentée",
-        StringKey.QIBLA_AR_UNAVAILABLE to "Caméra indisponible sur cet appareil",
 
         // Batch 4: Reader Sepia/Hifz, Speed & Khatmah Auto-Sync
         StringKey.QURAN_SEPIA_MODE to "Papier chaud (Sépia)",

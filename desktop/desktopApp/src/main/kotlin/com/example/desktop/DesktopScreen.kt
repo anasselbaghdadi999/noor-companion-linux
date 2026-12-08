@@ -5,7 +5,6 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.BookmarkAdded
-import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.FormatListNumbered
 import androidx.compose.material.icons.filled.HealthAndSafety
 import androidx.compose.material.icons.filled.Home
@@ -15,7 +14,6 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.outlined.AutoStories
 import androidx.compose.material.icons.outlined.BookmarkAdded
-import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.FormatListNumbered
 import androidx.compose.material.icons.outlined.HealthAndSafety
 import androidx.compose.material.icons.outlined.Home
@@ -45,10 +43,6 @@ enum class DesktopScreen(
     PRAYER_TIMES(
         "prayer", StringKey.TITLE_PRAYER_TIMES, StringKey.NAV_PRAYER_TIMES,
         Icons.Filled.Schedule, Icons.Outlined.Schedule, primary = true
-    ),
-    QIBLA(
-        "qibla", StringKey.TITLE_QIBLA, StringKey.NAV_QIBLA,
-        Icons.Filled.Explore, Icons.Outlined.Explore
     ),
     AZKAR(
         "azkar", StringKey.TITLE_AZKAR, StringKey.NAV_AZKAR,

@@ -21,7 +21,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MyLocation
@@ -274,7 +273,6 @@ fun PrayerScreen(state: DesktopState, now: Long) {
                     onAutostart = { autostart = it }
                 )
                 VerticalGap(16)
-                QiblaSummaryCard(state)
             }
         )
     }
@@ -725,49 +723,6 @@ private fun RemindersCard(
                         else tr(language, "بدء تلقائي", "Autostart", "Démarrage auto")
                     )
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun QiblaSummaryCard(state: DesktopState) {
-    val language = state.language
-    val snapshot = state.snapshot
-    val bearing = remember(snapshot.userLatitude, snapshot.userLongitude) {
-        com.example.data.qibla.QiblaMath.bearingFromNorth(snapshot.userLatitude, snapshot.userLongitude)
-    }
-    val distance = remember(snapshot.userLatitude, snapshot.userLongitude) {
-        com.example.data.qibla.QiblaMath.distanceToMakkahKm(snapshot.userLatitude, snapshot.userLongitude)
-    }
-    NoorCard(Modifier.fillMaxWidth(), accent = IslamicGoldAccent) {
-        Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier.size(48.dp).background(IslamicGoldAccent.copy(alpha = 0.12f), CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Filled.Explore, null, Modifier.size(24.dp), tint = IslamicGoldAccent)
-            }
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    tr(language, "اتجاه القبلة", "Qibla direction", "Direction de la qibla"),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    tr(
-                        language,
-                        "${localizeDigits("%.1f".format(bearing), language)}° من الشمال • ${localizeDigits("%.0f".format(distance), language)} كم",
-                        "${"%.1f".format(bearing)}° from north • ${"%.0f".format(distance)} km",
-                        "${"%.1f".format(bearing)}° du nord • ${"%.0f".format(distance)} km"
-                    ),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            TextButton(onClick = { state.navigate(DesktopScreen.QIBLA) }) {
-                Text(tr(language, "البوصلة", "Compass", "Boussole"))
             }
         }
     }

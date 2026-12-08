@@ -20,7 +20,6 @@ import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Star
@@ -629,7 +628,7 @@ private fun QuickAccessCard(state: DesktopState) {
             )
             VerticalGap(10)
             val items = listOf(
-                Triple(Icons.Filled.Explore, DesktopScreen.QIBLA, tr(language, "القبلة", "Qibla", "Qibla")),
+                Triple(Icons.Filled.Star, DesktopScreen.ASMA, tr(language, "أسماء الله الحسنى", "99 Names", "99 Noms")),
                 Triple(Icons.Filled.TouchApp, DesktopScreen.SEBHA, tr(language, "المسبحة", "Tasbih", "Chapelet")),
                 Triple(Icons.Filled.AutoStories, DesktopScreen.AZKAR, tr(language, "الأذكار", "Azkar", "Azkar")),
                 Triple(Icons.Filled.MenuBook, DesktopScreen.KHATMAH, tr(language, "الختمة", "Khatmah", "Khatmah"))

@@ -66,7 +66,6 @@ import com.example.desktop.ui.screens.DashboardScreen
 import com.example.desktop.ui.screens.HadithScreen
 import com.example.desktop.ui.screens.KhatmahScreen
 import com.example.desktop.ui.screens.PrayerScreen
-import com.example.desktop.ui.screens.QiblaScreen
 import com.example.desktop.ui.screens.QuranScreen
 import com.example.desktop.ui.screens.RuqyahScreen
 import com.example.desktop.ui.screens.SebhaScreen
@@ -122,7 +121,6 @@ private fun ScreenHost(state: DesktopState, now: Long) {
         DesktopScreen.DASHBOARD -> DashboardScreen(state, now)
         DesktopScreen.QURAN -> QuranScreen(state)
         DesktopScreen.PRAYER_TIMES -> PrayerScreen(state, now)
-        DesktopScreen.QIBLA -> QiblaScreen(state)
         DesktopScreen.AZKAR -> AzkarScreen(state)
         DesktopScreen.HADITH -> HadithScreen(state)
         DesktopScreen.ASMA -> AsmaScreen(state)

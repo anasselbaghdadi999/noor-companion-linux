@@ -83,13 +83,3 @@ fun rememberNow(intervalMs: Long = 1000L): Long {
 
 fun percent(value: Float): Int = (value * 100f).toInt().coerceIn(0, 100)
 
-fun qiblaDirectionLabel(bearing: Double, language: AppLanguage): String {
-    val normalized = ((bearing % 360.0) + 360.0) % 360.0
-    val names = when (language) {
-        AppLanguage.ARABIC -> listOf("الشمال", "الشمال الشرقي", "الشرق", "الجنوب الشرقي", "الجنوب", "الجنوب الغربي", "الغرب", "الشمال الغربي")
-        AppLanguage.ENGLISH -> listOf("North", "North-East", "East", "South-East", "South", "South-West", "West", "North-West")
-        AppLanguage.FRENCH -> listOf("Nord", "Nord-Est", "Est", "Sud-Est", "Sud", "Sud-Ouest", "Ouest", "Nord-Ouest")
-    }
-    val index = (((normalized + 22.5) / 45.0).toInt()) % 8
-    return names[index]
-}

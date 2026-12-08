@@ -6,10 +6,10 @@ Compose Multiplatform Desktop 1.7.3 and Kotlin 2.0.21.
 ## Features
 
 - Complete Quran (114 surahs, 6,236 ayat) with a 604-page mushaf, verse view,
-  tafsir, English/French translations, search, bookmarks and hifz mode.
+  tafsir, inline tafsir under every ayah, English/French translations, search,
+  bookmarks (add or move an existing one) and hifz mode.
 - Offline prayer times for built-in cities or manual coordinates, with adhan
   notifications, pre-prayer reminders and an optional background daemon.
-- Qibla bearing and compass dial (no camera or magnetometer required).
 - Azkar with counters, the Forty Hadith of an-Nawawi, the 99 Names of Allah,
   authentic ruqyah, a digital tasbih and a khatmah planner.
 - Arabic, English and French interfaces with full RTL layout; light, dark and

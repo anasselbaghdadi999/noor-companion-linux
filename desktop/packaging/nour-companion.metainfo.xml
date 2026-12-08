@@ -12,8 +12,8 @@
   <description>
     <p>
       A native Linux desktop companion for Muslims: the complete Quran with
-      tafsir and translations, prayer times with adhan reminders, qibla
-      direction, azkar, the Forty Hadith of an-Nawawi, the 99 Names of Allah,
+      tafsir and translations, prayer times with adhan reminders, azkar,
+      the Forty Hadith of an-Nawawi, the 99 Names of Allah,
       authentic ruqyah, a digital tasbih and a Quran khatmah planner.
     </p>
   </description>
@@ -32,7 +32,6 @@
     <keyword>islam</keyword>
     <keyword>prayer</keyword>
     <keyword>azkar</keyword>
-    <keyword>qibla</keyword>
   </keywords>
   <releases>
     <release version="2.5.0" date="2026-12-07"/>

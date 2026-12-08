@@ -236,7 +236,7 @@ private fun GeneralSettings(state: DesktopState) {
             "Ctrl+1" to tr(language, "لوحة التحكم", "Dashboard", "Tableau de bord"),
             "Ctrl+2" to tr(language, "القرآن", "Quran", "Coran"),
             "Ctrl+3" to tr(language, "مواقيت الصلاة", "Prayer times", "Horaires"),
-            "Ctrl+4" to tr(language, "القبلة", "Qibla", "Qibla"),
+            "Ctrl+4" to tr(language, "الأذكار", "Azkar", "Azkar"),
             "Ctrl+F" to tr(language, "بحث القرآن", "Quran search", "Recherche Coran"),
             "Ctrl+," to tr(language, "الإعدادات", "Settings", "Paramètres"),
             "Ctrl++ / Ctrl+-" to tr(language, "حجم خط المصحف", "Quran font size", "Taille du texte"),
@@ -748,9 +748,9 @@ private fun AboutSettings(state: DesktopState) {
         Text(
             tr(
                 language,
-                "نور تطبيق إسلامي شامل: القرآن الكريم كاملاً مع التفسير والترجمة، مواقيت الصلاة والقبلة، الأذكار، الأربعون النووية، أسماء الله الحسنى، الرقية الشرعية، المسبحة، وختمة القرآن. صُمم للحاسوب مع دعم كامل للعربية والفارسية والفرنسية، وواجهة RTL/LTR، واختصارات لوحة مفاتيح.",
-                "Nour is a complete Islamic desktop companion: the full Quran with tafsir and translation, prayer times and qibla, azkar, the Forty Hadith, the 99 Names, ruqyah, tasbih and khatmah. Built for the desktop with Arabic, English and French, RTL/LTR and keyboard shortcuts.",
-                "Nour est un compagnon islamique complet : le Coran avec tafsir et traduction, horaires et qibla, azkar, les Quarante Hadiths, les 99 Noms, ruqya, chapelet et khatmah."
+                "نور تطبيق إسلامي شامل: القرآن الكريم كاملاً مع التفسير والترجمة، مواقيت الصلاة، الأذكار، الأربعون النووية، أسماء الله الحسنى، الرقية الشرعية، المسبحة، وختمة القرآن. صُمم للحاسوب مع دعم كامل للعربية والفارسية والفرنسية، وواجهة RTL/LTR، واختصارات لوحة مفاتيح.",
+                "Nour is a complete Islamic desktop companion: the full Quran with tafsir and translation, prayer times, azkar, the Forty Hadith, the 99 Names, ruqyah, tasbih and khatmah. Built for the desktop with Arabic, English and French, RTL/LTR and keyboard shortcuts.",
+                "Nour est un compagnon islamique complet : le Coran avec tafsir et traduction, horaires, azkar, les Quarante Hadiths, les 99 Noms, ruqya, chapelet et khatmah."
             ),
             style = MaterialTheme.typography.bodyMedium,
             lineHeight = 25.sp,
