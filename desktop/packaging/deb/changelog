@@ -1,3 +1,21 @@
+nour-companion (2.6.0) unstable; urgency=medium
+
+  * Nova Island: an interactive always-on-top capsule at the top of the
+    screen, adapted from the Nova Island design for Compose Desktop/Linux.
+    It idles as a slim pill, expands on hover, and keeps running while the
+    main window is minimised.
+  * Live clock, Gregorian and Hijri dates, next-prayer countdown with a
+    progress line, today's prayer strip and a rotating dhikr/du'a/ayah card.
+  * Dhikr reminder cards with a pause-on-hover progress bar, prayer
+    heads-up before the adhan and an adhan moment card.
+  * New Settings -> Nova Island page with an instant enable/disable switch,
+    dhikr reminder interval, prayer alerts toggle and "show a dhikr now"
+    preview. Everything is persisted in the XDG settings file and restored
+    on restart.
+  * Version bump to 2.6.0.
+
+ -- Nour Contributors <nour@localhost>  Wed, 09 Dec 2026 12:00:00 +0000
+
 nour-companion (2.5.0) unstable; urgency=medium
 
   * First Linux desktop release, ported from the Nour Companion 2.5.0

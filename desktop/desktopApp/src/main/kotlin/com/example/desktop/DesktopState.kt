@@ -56,6 +56,8 @@ class DesktopState(
     var selectedAzkarCategory: String? by mutableStateOf(null)
     var pendingPage: Int? by mutableStateOf(null)
     var lastWindowSave: Long = 0L
+    /** Incremented by Settings -> Nova Island -> "Show one now". */
+    var novaIslandPreviewRequest: Int by mutableStateOf(0)
 
     val language: AppLanguage get() = snapshot.language
     val isRtl: Boolean get() = language.isRtl
@@ -146,6 +148,20 @@ class DesktopState(
     fun setTheme(mode: AppThemeMode) = update { it.copy(themeMode = mode) }
 
     fun setNumeralStyle(style: NumeralStyle) = update { it.copy(numeralStyle = style) }
+
+    fun setNovaIslandEnabled(enabled: Boolean) = update { it.copy(novaIslandEnabled = enabled) }
+
+    fun setNovaIslandDhikrEnabled(enabled: Boolean) = update { it.copy(novaIslandDhikrEnabled = enabled) }
+
+    fun setNovaIslandDhikrInterval(minutes: Int) =
+        update { it.copy(novaIslandDhikrIntervalMinutes = minutes.coerceIn(5, 240)) }
+
+    fun setNovaIslandPrayerAlertsEnabled(enabled: Boolean) =
+        update { it.copy(novaIslandPrayerAlertsEnabled = enabled) }
+
+    fun previewNovaIslandDhikr() {
+        if (snapshot.novaIslandEnabled) novaIslandPreviewRequest++
+    }
 
     fun setAnimations(enabled: Boolean) = update { it.copy(animationsEnabled = enabled) }
 

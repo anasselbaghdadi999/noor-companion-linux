@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SmartDisplay
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
@@ -50,6 +51,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -68,6 +70,7 @@ import com.example.desktop.ui.components.NoorCard
 import com.example.desktop.ui.components.PageSectionTitle
 import com.example.desktop.ui.components.VerticalGap
 import com.example.desktop.ui.localizeDigits
+import com.example.desktop.ui.nova.NovaIslandPreview
 import com.example.desktop.ui.tr
 import com.example.localization.AppLanguage
 import com.example.localization.StringKey
@@ -86,6 +89,7 @@ private enum class SettingsCategory(
     val icon: ImageVector
 ) {
     GENERAL("عام", "General", "Général", Icons.Filled.Settings),
+    NOVA("جزيرة نور", "Nova Island", "Nova Island", Icons.Filled.SmartDisplay),
     APPEARANCE("المظهر", "Appearance", "Apparence", Icons.Filled.Palette),
     PRAYER("الصلاة والتنبيهات", "Prayer & alerts", "Prière et alertes", Icons.Filled.Schedule),
     QURAN("القرآن والتلاوة", "Quran & recitation", "Coran et récitation", Icons.Filled.AutoStories),
@@ -111,7 +115,7 @@ fun SettingsScreen(state: DesktopState) {
                 modifier = Modifier.padding(horizontal = 10.dp)
             )
             Text(
-                localizeDigits(tr(language, "نور 2.5.0", "Nour 2.5.0", "Nour 2.5.0"), language),
+                localizeDigits(tr(language, "نور 2.6.0", "Nour 2.6.0", "Nour 2.6.0"), language),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
@@ -151,9 +155,9 @@ fun SettingsScreen(state: DesktopState) {
                 localizeDigits(
                     tr(
                         language,
-                        "الإصدار 2.5.0 • لينكس x86_64\nملف الحزمة .deb",
-                        "Version 2.5.0 • Linux x86_64\n.deb package",
-                        "Version 2.5.0 • Linux x86_64\nPaquet .deb"
+                        "الإصدار 2.6.0 • لينكس x86_64\nملف الحزمة .deb",
+                        "Version 2.6.0 • Linux x86_64\n.deb package",
+                        "Version 2.6.0 • Linux x86_64\nPaquet .deb"
                     ),
                     language
                 ),
@@ -169,6 +173,7 @@ fun SettingsScreen(state: DesktopState) {
         ) {
             when (category) {
                 SettingsCategory.GENERAL -> GeneralSettings(state)
+                SettingsCategory.NOVA -> NovaIslandSettings(state)
                 SettingsCategory.APPEARANCE -> AppearanceSettings(state)
                 SettingsCategory.PRAYER -> PrayerSettings(state)
                 SettingsCategory.QURAN -> QuranSettings(state)
@@ -264,6 +269,214 @@ private fun GeneralSettings(state: DesktopState) {
                 Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+    }
+}
+
+@Composable
+private fun NovaIslandSettings(state: DesktopState) {
+    val language = state.language
+    val snapshot = state.snapshot
+    val enabled = snapshot.novaIslandEnabled
+
+    SettingSection(
+        title = tr(language, "Nova Island — جزيرة نور", "Nova Island — Nour Island", "Nova Island — Île Nour"),
+        subtitle = tr(
+            language,
+            "شريط تفاعلي أعلى الشاشة، مستوحى من Nova Island ومهيأ لسطح مكتب Linux",
+            "An interactive capsule at the top of the screen, inspired by Nova Island and rebuilt for Linux",
+            "Une capsule interactive en haut de l'écran, inspirée de Nova Island et adaptée à Linux"
+        )
+    ) {
+        NovaIslandPreview(language, Modifier.fillMaxWidth())
+        VerticalGap(14)
+        SettingSwitchRow(
+            tr(language, "تفعيل Nova Island", "Enable Nova Island", "Activer Nova Island"),
+            tr(
+                language,
+                "تظهر الجزيرة فوراً أعلى الشاشة وتختفي فوراً عند الإيقاف",
+                "The island appears instantly and disappears the moment it is switched off",
+                "L'île apparaît immédiatement et disparaît dès la désactivation"
+            ),
+            enabled
+        ) { state.setNovaIslandEnabled(it) }
+
+        VerticalGap(6)
+        Text(
+            if (enabled) {
+                tr(
+                    language,
+                    "الجزيرة تعمل الآن في نافذة مستقلة دائماً في المقدمة، وتبقى ظاهرة عند تصغير النافذة الرئيسية.",
+                    "The island is running in its own always-on-top window and stays visible while the main window is minimised.",
+                    "L'île fonctionne dans sa propre fenêtre toujours au premier plan et reste visible quand la fenêtre principale est réduite."
+                )
+            } else {
+                tr(
+                    language,
+                    "الجزيرة متوقفة. فعّل المفتاح أعلاه لإظهارها مباشرة.",
+                    "The island is off. Turn on the switch above to show it immediately.",
+                    "L'île est désactivée. Activez l'interrupteur ci-dessus pour l'afficher."
+                )
+            },
+            style = MaterialTheme.typography.labelSmall,
+            color = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+
+    VerticalGap(16)
+    SettingSection(
+        title = tr(language, "الأذكار وتنبيهات الصلاة", "Dhikr and prayer alerts", "Azkar et alertes de prière"),
+        subtitle = tr(
+            language,
+            "ما تعرضه الجزيرة أثناء اليوم",
+            "What the island shows during the day",
+            "Ce que l'île affiche pendant la journée"
+        )
+    ) {
+        Column(Modifier.alpha(if (enabled) 1f else 0.45f)) {
+            NovaSwitchRow(
+                title = tr(language, "تذكيرات الأذكار والأدعية", "Dhikr and du'a reminders", "Rappels d'azkar et d'invocations"),
+                subtitle = tr(
+                    language,
+                    "بطاقة ذكر أو دعاء أو آية تظهر من وقت لآخر",
+                    "A dhikr, du'a or Qur'an verse card from time to time",
+                    "Une carte de dhikr, d'invocation ou de verset de temps en temps"
+                ),
+                checked = snapshot.novaIslandDhikrEnabled,
+                enabled = enabled,
+                onCheckedChange = { state.setNovaIslandDhikrEnabled(it) }
+            )
+            Row(
+                Modifier.fillMaxWidth().padding(vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        tr(language, "كل", "Every", "Toutes les"),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Text(
+                        tr(language, "توقيت بطاقات الأذكار", "Interval between dhikr cards", "Intervalle entre les cartes"),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                OutlinedButton(
+                    enabled = enabled && snapshot.novaIslandDhikrEnabled,
+                    onClick = {
+                        val next = previousInterval(snapshot.novaIslandDhikrIntervalMinutes)
+                        state.setNovaIslandDhikrInterval(next)
+                    }
+                ) { Text("−") }
+                Text(
+                    tr(
+                        language,
+                        "${localizeDigits(snapshot.novaIslandDhikrIntervalMinutes, language)} دقيقة",
+                        "${snapshot.novaIslandDhikrIntervalMinutes} min",
+                        "${snapshot.novaIslandDhikrIntervalMinutes} min"
+                    ),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 12.dp)
+                )
+                OutlinedButton(
+                    enabled = enabled && snapshot.novaIslandDhikrEnabled,
+                    onClick = {
+                        val next = nextInterval(snapshot.novaIslandDhikrIntervalMinutes)
+                        state.setNovaIslandDhikrInterval(next)
+                    }
+                ) { Text("+") }
+            }
+            NovaSwitchRow(
+                title = tr(language, "تنبيه الصلاة والأذان", "Prayer heads-up and adhan", "Rappel de prière et adhan"),
+                subtitle = tr(
+                    language,
+                    "تُظهر الجزيرة اقتراب الصلاة وحلول وقتها",
+                    "The island announces the approach of prayer and the adhan moment",
+                    "L'île annonce l'approche de la prière et l'adhan"
+                ),
+                checked = snapshot.novaIslandPrayerAlertsEnabled,
+                enabled = enabled,
+                onCheckedChange = { state.setNovaIslandPrayerAlertsEnabled(it) }
+            )
+            VerticalGap(8)
+            OutlinedButton(
+                enabled = enabled,
+                onClick = { state.previewNovaIslandDhikr() }
+            ) {
+                Icon(Icons.Filled.SmartDisplay, null, Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(tr(language, "معاينة ذكر الآن", "Show a dhikr now", "Afficher un dhikr"))
+            }
+        }
+    }
+
+    VerticalGap(16)
+    SettingSection(
+        title = tr(language, "كيف تعمل", "How it works", "Comment ça marche"),
+        subtitle = null
+    ) {
+        listOf(
+            tr(
+                language,
+                "• مرّر المؤشر فوق الشريط لفتح الجزيرة، وانقر على الصلاة أو الذكر للانتقال إلى الشاشة المناسبة.",
+                "• Hover over the capsule to open the island; click a prayer or dhikr to open the matching screen.",
+                "• Survolez la capsule pour ouvrir l'île ; cliquez sur une prière ou un dhikr pour ouvrir l'écran correspondant."
+            ),
+            tr(
+                language,
+                "• تبقى الجزيرة ظاهرة عند تصغير النافذة الرئيسية، وتُغلق فقط عند إيقاف المفتاح أو إغلاق التطبيق.",
+                "• The island stays visible while the main window is minimised; it closes only when switched off or when the app quits.",
+                "• L'île reste visible quand la fenêtre principale est réduite ; elle ne se ferme qu'à la désactivation ou à la fermeture de l'application."
+            ),
+            tr(
+                language,
+                "• تُحفظ الحالة والتفضيلات في ~/.config/nour-companion/settings.json (XDG) وتُستعاد عند إعادة التشغيل.",
+                "• Its state and preferences are stored in ~/.config/nour-companion/settings.json (XDG) and restored on restart.",
+                "• Son état et ses préférences sont enregistrés dans ~/.config/nour-companion/settings.json (XDG) et restaurés au redémarrage."
+            ),
+            tr(
+                language,
+                "• أرقام الجزيرة تتبع خيار نوع الأرقام العام (عربية أو غربية).",
+                "• Island numbers follow the global Arabic/Western numeral choice.",
+                "• Les chiffres de l'île suivent le choix global des chiffres arabes ou occidentaux."
+            )
+        ).forEach { line ->
+            Text(
+                line,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(vertical = 3.dp)
+            )
+        }
+    }
+}
+
+private val islandIntervals = listOf(5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240)
+
+private fun nextInterval(current: Int): Int =
+    islandIntervals.firstOrNull { it > current } ?: islandIntervals.last()
+
+private fun previousInterval(current: Int): Int =
+    islandIntervals.lastOrNull { it < current } ?: islandIntervals.first()
+
+@Composable
+private fun NovaSwitchRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    enabled: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyMedium)
+            Text(subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = if (enabled) onCheckedChange else null,
+            enabled = enabled
+        )
     }
 }
 
@@ -793,13 +1006,13 @@ private fun AboutSettings(state: DesktopState) {
     val language = state.language
     SettingSection(
         title = tr(language, "نور — رفيقك اليومي", "Nour — your daily companion", "Nour — votre compagnon"),
-        subtitle = localizeDigits(tr(language, "نسخة سطح مكتب أصلية من تطبيق نور 2.5.0", "A native desktop port of Nour 2.5.0", "Portage natif de Nour 2.5.0"), language)
+        subtitle = localizeDigits(tr(language, "نسخة سطح مكتب أصلية من تطبيق نور 2.6.0", "A native desktop port of Nour 2.6.0", "Portage natif de Nour 2.6.0"), language)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             com.example.desktop.ui.components.NoorLogo(64)
             Spacer(Modifier.width(16.dp))
             Column {
-                Text("Nour Companion 2.5.0", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("Nour Companion 2.6.0", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text(
                     tr(language, "Kotlin • Compose Multiplatform 1.7.3 • JDK 17", "Kotlin • Compose Multiplatform 1.7.3 • JDK 17", "Kotlin • Compose Multiplatform 1.7.3 • JDK 17"),
                     style = MaterialTheme.typography.labelSmall,

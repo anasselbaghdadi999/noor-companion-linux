@@ -13,6 +13,11 @@ Compose Multiplatform Desktop 1.7.3 and Kotlin 2.0.21.
   selectable in Settings → Appearance.
 - Offline prayer times for built-in cities or manual coordinates, with adhan
   notifications, pre-prayer reminders and an optional background daemon.
+- Nova Island: an optional always-on-top capsule at the top of the screen with
+  a live clock, Hijri date, next-prayer countdown, rotating dhikr/du'a/ayah
+  cards and prayer/adhan alerts. It expands on hover and keeps running while
+  the main window is minimised. Enable it in Settings → Nova Island; its state
+  and options are stored in the same XDG settings file.
 - Azkar with counters, the Forty Hadith of an-Nawawi, the 99 Names of Allah,
   authentic ruqyah, a digital tasbih and a khatmah planner.
 - Arabic, English and French interfaces with full RTL layout; light, dark and
@@ -27,7 +32,7 @@ Requirements: JDK 17+, Gradle 8.10.2+, `dpkg-deb` and `jlink`.
 ```sh
 cd desktop
 gradle :desktopApp:stageApp        # compile and stage the app image
-./packaging/build-deb.sh           # build dist/nour-companion_2.5.0_amd64.deb
+./packaging/build-deb.sh           # build dist/nour-companion_2.6.0_amd64.deb
 ```
 
 Run from the staged image during development:

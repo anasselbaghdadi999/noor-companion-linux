@@ -44,7 +44,7 @@ val appJar = tasks.register<Jar>("appJar") {
         attributes(
             "Main-Class" to "com.example.desktop.MainKt",
             "Implementation-Title" to "Nour Companion",
-            "Implementation-Version" to "2.5.0",
+            "Implementation-Version" to "2.6.0",
             "Enable-Native-Access" to "ALL-UNNAMED"
         )
     }

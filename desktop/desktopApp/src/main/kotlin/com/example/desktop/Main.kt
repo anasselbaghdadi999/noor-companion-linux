@@ -19,12 +19,13 @@ import com.example.desktop.platform.NourDaemon
 import com.example.desktop.platform.Notifier
 import com.example.desktop.platform.PrayerScheduler
 import com.example.desktop.ui.NoorApp
+import com.example.desktop.ui.nova.NovaIslandWindow
 import com.example.platform.SettingsStore
 import com.example.platform.XdgPaths
 import kotlinx.coroutines.delay
 import javax.swing.JFrame
 
-private const val APP_VERSION = "2.5.0"
+private const val APP_VERSION = "2.6.0"
 
 fun main(args: Array<String>) {
     when {
@@ -81,6 +82,7 @@ fun main(args: Array<String>) {
             title = "نور — Nour Companion",
             onKeyEvent = { event -> handleShortcut(event, state, ::exitApplication) }
         ) {
+            LaunchedEffect(Unit) { MainWindowRegistry.window = window }
             window.minimumSize = java.awt.Dimension(1000, 600)
             runCatching {
                 javaClass.getResourceAsStream("/icons/nour-256.png")?.use { stream ->
@@ -89,6 +91,11 @@ fun main(args: Array<String>) {
             }
             SchedulerLoop(state)
             NoorApp(state)
+        }
+
+        // A separate always-on-top window: it keeps running while the main window is minimised.
+        if (state.snapshot.novaIslandEnabled) {
+            NovaIslandWindow(state)
         }
     }
 }

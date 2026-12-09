@@ -213,7 +213,7 @@ object RecitationDownloader {
             connectTimeout = 15_000
             readTimeout = 30_000
             instanceFollowRedirects = true
-            setRequestProperty("User-Agent", "Nour-Companion/2.5.0 (Linux)")
+            setRequestProperty("User-Agent", "Nour-Companion/2.6.0 (Linux)")
         }
         try {
             val code = connection.responseCode

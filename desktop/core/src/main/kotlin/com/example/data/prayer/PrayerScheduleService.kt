@@ -143,7 +143,7 @@ object PrayerScheduleService {
             "&count=8&language=$lang&format=json"
         val request = HttpRequest.newBuilder(URI.create(url))
             .timeout(Duration.ofSeconds(5))
-            .header("User-Agent", "Nour-Companion/2.5.0 (Linux)")
+            .header("User-Agent", "Nour-Companion/2.6.0 (Linux)")
             .GET()
             .build()
         val response = http.send(request, HttpResponse.BodyHandlers.ofString())

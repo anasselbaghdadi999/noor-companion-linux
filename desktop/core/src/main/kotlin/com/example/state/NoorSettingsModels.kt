@@ -67,6 +67,11 @@ data class NoorSettingsSnapshot(
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
     /** null = follow the UI language (Arabic digits for Arabic, Western otherwise). */
     val numeralStyle: NumeralStyle? = null,
+    /** Nova Island: an always-on-top capsule that stays alive while the main window is minimised. */
+    val novaIslandEnabled: Boolean = false,
+    val novaIslandDhikrEnabled: Boolean = true,
+    val novaIslandDhikrIntervalMinutes: Int = 30,
+    val novaIslandPrayerAlertsEnabled: Boolean = true,
     val tasbihCount: Int = 0,
     val sessionTasbihTotal: Int = 0,
     val activeTasbihPhraseIndex: Int = 0,
