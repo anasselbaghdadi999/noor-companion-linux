@@ -137,11 +137,14 @@ private fun QuranLibrary(state: DesktopState) {
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    tr(
-                        language,
-                        "المصحف الشريف كاملاً • ١١٤ سورة • ٦٢٣٦ آية مع التفسير والترجمة",
-                        "The complete Quran • 114 surahs • 6,236 ayahs with tafsir and translation",
-                        "Le Coran complet • 114 sourates • 6 236 versets avec tafsir et traduction"
+                    localizeDigits(
+                        tr(
+                            language,
+                            "المصحف الشريف كاملاً • 114 سورة • 6236 آية مع التفسير والترجمة",
+                            "The complete Quran • 114 surahs • 6,236 ayahs with tafsir and translation",
+                            "Le Coran complet • 114 sourates • 6 236 versets avec tafsir et traduction"
+                        ),
+                        language
                     ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant

@@ -101,9 +101,9 @@ fun DashboardScreen(state: DesktopState, now: Long) {
         title = tr(language, "السلام عليكم", "Peace be upon you", "Que la paix soit sur vous"),
         subtitle = tr(
             language,
-            "لوحة نور اليومية • ${hijri.formattedHijri(language)}",
-            "Your daily Nour dashboard • ${hijri.formattedHijri(language)}",
-            "Votre tableau de bord Nour • ${hijri.formattedHijri(language)}"
+            "لوحة نور اليومية • ${localizeDigits(hijri.formattedHijri(language), language)}",
+            "Your daily Nour dashboard • ${localizeDigits(hijri.formattedHijri(language), language)}",
+            "Votre tableau de bord Nour • ${localizeDigits(hijri.formattedHijri(language), language)}"
         )
     ) {
         BoxWithConstraints {

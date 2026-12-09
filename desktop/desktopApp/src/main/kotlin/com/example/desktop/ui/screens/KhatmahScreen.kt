@@ -71,11 +71,14 @@ fun KhatmahScreen(state: DesktopState) {
 
     ScreenPage(
         title = state.t(DesktopScreen.KHATMAH.titleKey),
-        subtitle = tr(
-            language,
-            "خطة ختم القرآن الكريم كاملاً • ٦٠٤ صفحات • متابعة يومية",
-            "A complete Quran khatmah plan • 604 pages • daily tracking",
-            "Plan de khatmah complet • 604 pages • suivi quotidien"
+        subtitle = localizeDigits(
+            tr(
+                language,
+                "خطة ختم القرآن الكريم كاملاً • 604 صفحات • متابعة يومية",
+                "A complete Quran khatmah plan • 604 pages • daily tracking",
+                "Plan de khatmah complet • 604 pages • suivi quotidien"
+            ),
+            language
         )
     ) {
         TwoPane(
@@ -262,7 +265,7 @@ fun KhatmahScreen(state: DesktopState) {
                         ) {
                             Icon(Icons.Filled.Refresh, null, Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text(tr(language, "بدء ختمة جديدة من الصفحة ١", "Restart from page 1", "Recommencer page 1"))
+                            Text(localizeDigits(tr(language, "بدء ختمة جديدة من الصفحة 1", "Restart from page 1", "Recommencer page 1"), language))
                         }
                     }
                 }

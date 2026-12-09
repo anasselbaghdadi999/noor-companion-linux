@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoStories
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Folder
@@ -71,6 +72,7 @@ import com.example.desktop.ui.tr
 import com.example.localization.AppLanguage
 import com.example.localization.StringKey
 import com.example.state.AppThemeMode
+import com.example.state.NumeralStyle
 import com.example.ui.theme.IslamicGoldAccent
 import java.awt.FileDialog
 import java.awt.Frame
@@ -109,7 +111,7 @@ fun SettingsScreen(state: DesktopState) {
                 modifier = Modifier.padding(horizontal = 10.dp)
             )
             Text(
-                tr(language, "نور ٢.٥.٠", "Nour 2.5.0", "Nour 2.5.0"),
+                localizeDigits(tr(language, "نور 2.5.0", "Nour 2.5.0", "Nour 2.5.0"), language),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
@@ -146,11 +148,14 @@ fun SettingsScreen(state: DesktopState) {
             }
             Spacer(Modifier.weight(1f))
             Text(
-                tr(
-                    language,
-                    "الإصدار ٢.٥.٠ • لينكس x86_64\nملف الحزمة .deb",
-                    "Version 2.5.0 • Linux x86_64\n.deb package",
-                    "Version 2.5.0 • Linux x86_64\nPaquet .deb"
+                localizeDigits(
+                    tr(
+                        language,
+                        "الإصدار 2.5.0 • لينكس x86_64\nملف الحزمة .deb",
+                        "Version 2.5.0 • Linux x86_64\n.deb package",
+                        "Version 2.5.0 • Linux x86_64\nPaquet .deb"
+                    ),
+                    language
                 ),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -308,6 +313,31 @@ private fun AppearanceSettings(state: DesktopState) {
         )
         VerticalGap(14)
         PageSectionTitle(
+            tr(language, "نوع الأرقام", "Numeral style", "Style des chiffres"),
+            tr(
+                language,
+                "اختر بين الأرقام العربية (٠١٢٣) والأرقام الغربية (0123) في كل الشاشات.",
+                "Choose Arabic-Indic (٠١٢٣) or Western (0123) digits across the whole app.",
+                "Choisissez les chiffres arabes (٠١٢٣) ou occidentaux (0123) dans toute l'application."
+            )
+        )
+        VerticalGap(8)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            NumeralChoice(
+                state = state,
+                style = NumeralStyle.ARABIC,
+                sample = "٠١٢٣٤٥٦٧٨٩",
+                label = tr(language, "عربية", "Arabic", "Arabes")
+            )
+            NumeralChoice(
+                state = state,
+                style = NumeralStyle.WESTERN,
+                sample = "0123456789",
+                label = tr(language, "غربية", "Western", "Occidentaux")
+            )
+        }
+        VerticalGap(14)
+        PageSectionTitle(
             tr(language, "الخطوط العربية", "Arabic fonts", "Polices arabes"),
             tr(language, "Cairo للواجهة • Amiri وAmiri Quran للنص القرآني", "Cairo for UI • Amiri and Amiri Quran for the Quran", "Cairo pour l'interface • Amiri et Amiri Quran pour le Coran")
         )
@@ -316,6 +346,44 @@ private fun AppearanceSettings(state: DesktopState) {
             FontPreview(Modifier.weight(1f), "القاهرة", "Cairo", tr(language, "واجهة التطبيق", "Interface", "Interface"))
             FontPreview(Modifier.weight(1f), "أميري", "Amiri", tr(language, "الأحاديث والأذكار", "Hadith & azkar", "Hadith et azkar"))
             FontPreview(Modifier.weight(1f), "قرآني", "Amiri Quran", tr(language, "المصحف والتشكيل", "Mushaf & diacritics", "Mushaf et diacritiques"))
+        }
+    }
+}
+
+@Composable
+private fun NumeralChoice(
+    state: DesktopState,
+    style: NumeralStyle,
+    sample: String,
+    label: String
+) {
+    val selected = state.numeralStyle == style
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+        modifier = Modifier.clickable { state.setNumeralStyle(style) }
+    ) {
+        Row(
+            Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                sample,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                label,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+            )
+            if (selected) {
+                Icon(Icons.Filled.Check, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+            }
         }
     }
 }
@@ -437,7 +505,7 @@ private fun QuranSettings(state: DesktopState) {
             FilterChip(
                 selected = snapshot.quranReadingStyle == QuranReadingStyle.PAGES_604,
                 onClick = { state.update { it.copy(quranReadingStyle = QuranReadingStyle.PAGES_604, isMushafMode = true) } },
-                label = { Text(tr(language, "صفحات ٦٠٤", "604 pages", "604 pages")) }
+                label = { Text(localizeDigits(tr(language, "صفحات 604", "604 pages", "604 pages"), language)) }
             )
         }
         VerticalGap(12)
@@ -725,7 +793,7 @@ private fun AboutSettings(state: DesktopState) {
     val language = state.language
     SettingSection(
         title = tr(language, "نور — رفيقك اليومي", "Nour — your daily companion", "Nour — votre compagnon"),
-        subtitle = tr(language, "نسخة سطح مكتب أصلية من تطبيق نور ٢.٥.٠", "A native desktop port of Nour 2.5.0", "Portage natif de Nour 2.5.0")
+        subtitle = localizeDigits(tr(language, "نسخة سطح مكتب أصلية من تطبيق نور 2.5.0", "A native desktop port of Nour 2.5.0", "Portage natif de Nour 2.5.0"), language)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             com.example.desktop.ui.components.NoorLogo(64)

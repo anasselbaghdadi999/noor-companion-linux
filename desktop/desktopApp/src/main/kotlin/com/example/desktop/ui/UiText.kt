@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.example.localization.AppLanguage
+import com.example.state.NumeralStyle
 import kotlinx.coroutines.delay
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -24,15 +25,38 @@ fun AppLanguage.shortCode(): String = when (this) {
     AppLanguage.FRENCH -> "FR"
 }
 
-/** Arabic-Indic digits for Arabic UI, Western digits otherwise. */
-fun localizeDigits(value: String, language: AppLanguage): String {
-    if (language != AppLanguage.ARABIC) return value
+private val numeralPreference = mutableStateOf<NumeralStyle?>(null)
+
+/** Called by DesktopState whenever settings load or change. */
+fun setNumeralStyle(style: NumeralStyle?) {
+    numeralPreference.value = style
+}
+
+fun resolvedNumeralStyle(language: AppLanguage): NumeralStyle =
+    numeralPreference.value ?: if (language == AppLanguage.ARABIC) NumeralStyle.ARABIC else NumeralStyle.WESTERN
+
+private fun convertDigits(value: String, toArabic: Boolean): String {
     val builder = StringBuilder(value.length)
     for (ch in value) {
-        builder.append(if (ch in '0'..'9') ('\u0660' + (ch - '0')) else ch)
+        val ascii = when (ch) {
+            in '0'..'9' -> ch
+            in '\u0660'..'\u0669' -> '0' + (ch - '\u0660')
+            else -> null
+        }
+        builder.append(
+            when {
+                ascii == null -> ch
+                toArabic -> '\u0660' + (ascii - '0')
+                else -> ascii
+            }
+        )
     }
     return builder.toString()
 }
+
+/** Arabic-Indic or Western digits according to the user's choice (language default otherwise). */
+fun localizeDigits(value: String, language: AppLanguage): String =
+    convertDigits(value, resolvedNumeralStyle(language) == NumeralStyle.ARABIC)
 
 fun localizeDigits(value: Int, language: AppLanguage): String =
     localizeDigits(value.toString(), language)
@@ -63,7 +87,7 @@ fun formatGregorianLong(language: AppLanguage, date: LocalDate = LocalDate.now()
         AppLanguage.ENGLISH -> java.util.Locale.ENGLISH
         AppLanguage.FRENCH -> java.util.Locale.FRENCH
     }
-    return date.format(DateTimeFormatter.ofPattern(pattern, locale))
+    return localizeDigits(date.format(DateTimeFormatter.ofPattern(pattern, locale)), language)
 }
 
 fun todaySignature(): String = LocalDate.now().toString()

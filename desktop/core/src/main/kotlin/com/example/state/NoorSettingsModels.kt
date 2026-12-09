@@ -65,6 +65,8 @@ data class SavedPrayerConfig(
 data class NoorSettingsSnapshot(
     val language: AppLanguage = AppLanguage.ARABIC,
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
+    /** null = follow the UI language (Arabic digits for Arabic, Western otherwise). */
+    val numeralStyle: NumeralStyle? = null,
     val tasbihCount: Int = 0,
     val sessionTasbihTotal: Int = 0,
     val activeTasbihPhraseIndex: Int = 0,

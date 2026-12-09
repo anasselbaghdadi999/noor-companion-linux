@@ -1,5 +1,7 @@
 package com.example.desktop.ui.screens
 
+import androidx.compose.foundation.ContextMenuArea
+import androidx.compose.foundation.ContextMenuItem
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -65,11 +67,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.isSecondaryPressed
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.quran.Ayah
@@ -114,6 +123,28 @@ fun QuranReader(state: DesktopState, surahNumber: Int) {
         mutableStateOf(initialPage ?: QuranRepository.pageForAyah(surahNumber, 1))
     }
     val audio = NourAudio.state
+    val onBookmarkAyah: (Ayah) -> Unit = { ayah ->
+        if (state.isBookmarked(ayah.surahNumber, ayah.ayahNumber)) {
+            state.toggleBookmark(ayah.surahNumber, ayah.ayahNumber)
+        } else if (state.snapshot.quranBookmarks.isNotEmpty()) {
+            bookmarkTarget = ayah
+        } else {
+            state.toggleBookmark(ayah.surahNumber, ayah.ayahNumber)
+        }
+    }
+    val onCopyAyah: (Ayah) -> Unit = { ayah ->
+        clipboard.setText(
+            AnnotatedString(
+                "${ayah.arabicText}\n\nسورة ${ayah.surahArabicName} — الآية ${localizeDigits(ayah.ayahNumber, language)}"
+            )
+        )
+        state.message = tr(language, "تم النسخ", "Copied", "Copié")
+    }
+    val onPlayAyah: (Ayah) -> Unit = { ayah ->
+        val url = state.snapshot.selectedReciter.ayahUrl(ayah.surahNumber, ayah.ayahNumber)
+            ?: state.snapshot.selectedReciter.surahUrl(ayah.surahNumber)
+        NourAudio.playUrl(url, "سورة ${ayah.surahArabicName} • ${localizeDigits(ayah.ayahNumber, language)}")
+    }
 
     LaunchedEffect(state.focusedAyah, ayahs.size) {
         if (readingStyle == QuranReadingStyle.PAGES_604) {
@@ -152,8 +183,8 @@ fun QuranReader(state: DesktopState, surahNumber: Int) {
                 Text(
                     when (language) {
                         AppLanguage.ARABIC -> "${revelationLabel(surah, language)} • ${localizeDigits(surah.versesCount, language)} آية • الجزء ${localizeDigits(surah.juz, language)}"
-                        AppLanguage.ENGLISH -> "Surah ${surah.englishName} • ${surah.versesCount} verses • Juz ${surah.juz}"
-                        AppLanguage.FRENCH -> "Sourate ${surah.frenchName} • ${surah.versesCount} versets • Juz ${surah.juz}"
+                        AppLanguage.ENGLISH -> "Surah ${surah.englishName} • ${localizeDigits(surah.versesCount, language)} verses • Juz ${localizeDigits(surah.juz, language)}"
+                        AppLanguage.FRENCH -> "Sourate ${surah.frenchName} • ${localizeDigits(surah.versesCount, language)} versets • Juz ${localizeDigits(surah.juz, language)}"
                     },
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -336,13 +367,19 @@ fun QuranReader(state: DesktopState, surahNumber: Int) {
                 surahNumber = surahNumber,
                 page = page,
                 onPageChange = { page = it },
-                onTafsir = { showTafsir = it }
+                onTafsir = { showTafsir = it },
+                onBookmark = onBookmarkAyah,
+                onCopy = onCopyAyah,
+                onPlay = onPlayAyah
             )
             QuranReadingStyle.CONTINUOUS_MUSHAF -> ContinuousReader(
                 state = state,
                 surahNumber = surahNumber,
                 ayahs = ayahs,
-                onTafsir = { showTafsir = it }
+                onTafsir = { showTafsir = it },
+                onBookmark = onBookmarkAyah,
+                onCopy = onCopyAyah,
+                onPlay = onPlayAyah
             )
             QuranReadingStyle.VERSE_BY_VERSE -> LazyColumn(
                 state = listState,
@@ -382,7 +419,7 @@ fun QuranReader(state: DesktopState, surahNumber: Int) {
                         onCopy = {
                             clipboard.setText(
                                 AnnotatedString(
-                                    "${ayah.arabicText}\n\nسورة ${ayah.surahArabicName} — الآية ${ayah.ayahNumber}"
+                                    "${ayah.arabicText}\n\nسورة ${ayah.surahArabicName} — الآية ${localizeDigits(ayah.ayahNumber, language)}"
                                 )
                             )
                             state.message = tr(language, "تم النسخ", "Copied", "Copié")
@@ -390,7 +427,7 @@ fun QuranReader(state: DesktopState, surahNumber: Int) {
                         onPlay = {
                             val url = state.snapshot.selectedReciter.ayahUrl(surahNumber, ayah.ayahNumber)
                                 ?: state.snapshot.selectedReciter.surahUrl(surahNumber)
-                            NourAudio.playUrl(url, "سورة ${ayah.surahArabicName} • ${ayah.ayahNumber}")
+                            NourAudio.playUrl(url, "سورة ${ayah.surahArabicName} • ${localizeDigits(ayah.ayahNumber, language)}")
                         }
                     )
                 }
@@ -406,7 +443,7 @@ fun QuranReader(state: DesktopState, surahNumber: Int) {
             onDismissRequest = { showTafsir = null },
             title = {
                 Text(
-                    tr(language, "تفسير الآية ${ayah.ayahNumber}", "Tafsir of ayah ${ayah.ayahNumber}", "Tafsir du verset ${ayah.ayahNumber}")
+                    tr(language, "تفسير الآية ${localizeDigits(ayah.ayahNumber, language)}", "Tafsir of ayah ${localizeDigits(ayah.ayahNumber, language)}", "Tafsir du verset ${localizeDigits(ayah.ayahNumber, language)}")
                 )
             },
             text = {
@@ -558,8 +595,8 @@ private fun ReaderHeader(state: DesktopState, surahNumber: Int, language: AppLan
             Text(
                 when (language) {
                     AppLanguage.ARABIC -> "${revelationLabel(surah, language)} • ${localizeDigits(surah.versesCount, language)} آية"
-                    AppLanguage.ENGLISH -> "${surah.englishMeaning} • ${surah.versesCount} verses"
-                    AppLanguage.FRENCH -> "${surah.frenchMeaning} • ${surah.versesCount} versets"
+                    AppLanguage.ENGLISH -> "${surah.englishMeaning} • ${localizeDigits(surah.versesCount, language)} verses"
+                    AppLanguage.FRENCH -> "${surah.frenchMeaning} • ${localizeDigits(surah.versesCount, language)} versets"
                 },
                 style = MaterialTheme.typography.labelSmall,
                 color = if (sepia) SepiaPaperInk.copy(alpha = 0.7f) else MaterialTheme.colorScheme.onSurfaceVariant
@@ -582,7 +619,7 @@ private fun ReaderHeader(state: DesktopState, surahNumber: Int, language: AppLan
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    tr(language, "الجزء ${surah.juz}", "Juz ${surah.juz}", "Juz ${surah.juz}"),
+                    tr(language, "الجزء ${localizeDigits(surah.juz, language)}", "Juz ${localizeDigits(surah.juz, language)}", "Juz ${localizeDigits(surah.juz, language)}"),
                     style = MaterialTheme.typography.labelSmall,
                     color = if (sepia) SepiaPaperInk.copy(alpha = 0.6f) else MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -624,6 +661,22 @@ private fun AyahCard(
         sepia -> SepiaPaperSurface
         else -> MaterialTheme.colorScheme.surface
     }
+    ContextMenuArea(
+        items = {
+            listOf(
+                ContextMenuItem(tr(language, "عرض التفسير", "View tafsir", "Voir le tafsir")) { onTafsir() },
+                ContextMenuItem(
+                    if (bookmarked) tr(language, "إزالة العلامة", "Remove bookmark", "Retirer le signet")
+                    else tr(language, "إضافة إلى العلامات", "Add bookmark", "Ajouter un signet")
+                ) { onBookmark() },
+                ContextMenuItem(tr(language, "نسخ الآية", "Copy ayah", "Copier le verset")) { onCopy() },
+                ContextMenuItem(tr(language, "تشغيل التلاوة", "Play recitation", "Lire la récitation")) { onPlay() },
+                ContextMenuItem(tr(language, "تعليم موضع القراءة", "Save reading position", "Marquer la position")) {
+                    state.markLastRead(ayah.surahNumber, ayah.ayahNumber)
+                }
+            )
+        }
+    ) {
     Column(
         Modifier.fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
@@ -753,6 +806,116 @@ private fun AyahCard(
             }
         }
     }
+    }
+}
+
+private fun ayahAtTextOffset(ayahs: List<Ayah>, offset: Int): Ayah? {
+    var start = 0
+    ayahs.forEach { ayah ->
+        val end = start + ayah.arabicText.length + " ﴿${ayah.ayahNumber}﴾".length
+        if (offset < end) return ayah
+        start = end + 1
+    }
+    return ayahs.lastOrNull()
+}
+
+/** Ayah text with a right-click menu, used by the continuous and 604-page readers. */
+@Composable
+private fun AyahContextText(
+    state: DesktopState,
+    text: String,
+    ayahs: List<Ayah>,
+    color: Color,
+    fontSize: TextUnit,
+    lineHeight: TextUnit,
+    onTafsir: (Ayah) -> Unit,
+    onBookmark: (Ayah) -> Unit,
+    onCopy: (Ayah) -> Unit,
+    onPlay: (Ayah) -> Unit
+) {
+    val language = state.language
+    val density = LocalDensity.current
+    var layout by remember(text) { mutableStateOf<TextLayoutResult?>(null) }
+    var menuTarget by remember(text) { mutableStateOf<Ayah?>(null) }
+    var menuOffset by remember(text) { mutableStateOf(DpOffset.Zero) }
+    Box(Modifier.fillMaxWidth()) {
+        Text(
+            text = text,
+            fontFamily = QuranFontFamily,
+            fontSize = fontSize,
+            lineHeight = lineHeight,
+            textAlign = TextAlign.Justify,
+            color = color,
+            onTextLayout = { layout = it },
+            modifier = Modifier.fillMaxWidth().pointerInput(text) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        if (event.type == PointerEventType.Press && event.buttons.isSecondaryPressed) {
+                            val change = event.changes.firstOrNull() ?: continue
+                            val hit = layout?.let { ayahAtTextOffset(ayahs, it.getOffsetForPosition(change.position)) }
+                            if (hit != null) {
+                                menuOffset = with(density) {
+                                    DpOffset(change.position.x.toDp(), change.position.y.toDp())
+                                }
+                                menuTarget = hit
+                            }
+                            change.consume()
+                        }
+                    }
+                }
+            }
+        )
+        val target = menuTarget
+        if (target != null) {
+            val bookmarked = state.isBookmarked(target.surahNumber, target.ayahNumber)
+            DropdownMenu(
+                expanded = true,
+                onDismissRequest = { menuTarget = null },
+                offset = menuOffset
+            ) {
+                DropdownMenuItem(
+                    text = { Text(tr(language, "عرض التفسير", "View tafsir", "Voir le tafsir")) },
+                    leadingIcon = { Icon(Icons.Filled.MenuBook, null, Modifier.size(18.dp)) },
+                    onClick = { menuTarget = null; onTafsir(target) }
+                )
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            if (bookmarked) tr(language, "إزالة العلامة", "Remove bookmark", "Retirer le signet")
+                            else tr(language, "إضافة إلى العلامات", "Add bookmark", "Ajouter un signet")
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            if (bookmarked) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
+                            null,
+                            Modifier.size(18.dp)
+                        )
+                    },
+                    onClick = { menuTarget = null; onBookmark(target) }
+                )
+                DropdownMenuItem(
+                    text = { Text(tr(language, "نسخ الآية", "Copy ayah", "Copier le verset")) },
+                    leadingIcon = { Icon(Icons.Filled.ContentCopy, null, Modifier.size(17.dp)) },
+                    onClick = { menuTarget = null; onCopy(target) }
+                )
+                DropdownMenuItem(
+                    text = { Text(tr(language, "تشغيل التلاوة", "Play recitation", "Lire la récitation")) },
+                    leadingIcon = { Icon(Icons.Filled.PlayArrow, null, Modifier.size(19.dp)) },
+                    onClick = { menuTarget = null; onPlay(target) }
+                )
+                DropdownMenuItem(
+                    text = { Text(tr(language, "تعليم موضع القراءة", "Save reading position", "Marquer la position")) },
+                    leadingIcon = { Icon(Icons.Filled.Check, null, Modifier.size(18.dp)) },
+                    onClick = {
+                        menuTarget = null
+                        state.markLastRead(target.surahNumber, target.ayahNumber)
+                    }
+                )
+            }
+        }
+    }
 }
 
 @Composable
@@ -760,7 +923,10 @@ private fun ContinuousReader(
     state: DesktopState,
     surahNumber: Int,
     ayahs: List<Ayah>,
-    onTafsir: (Ayah) -> Unit
+    onTafsir: (Ayah) -> Unit,
+    onBookmark: (Ayah) -> Unit,
+    onCopy: (Ayah) -> Unit,
+    onPlay: (Ayah) -> Unit
 ) {
     val sepia = state.snapshot.isMushafSepiaMode
     val surah = QuranRepository.surahByNumber(surahNumber)
@@ -795,13 +961,17 @@ private fun ContinuousReader(
                     )
                 }
                 Spacer(Modifier.height(18.dp))
-                Text(
-                    body,
-                    fontFamily = QuranFontFamily,
+                AyahContextText(
+                    state = state,
+                    text = body,
+                    ayahs = ayahs,
                     fontSize = (state.snapshot.quranFontSizeSp + 2).sp,
                     lineHeight = (state.snapshot.quranFontSizeSp * 2.2f).sp,
-                    textAlign = TextAlign.Justify,
-                    color = if (sepia) SepiaPaperInk else MaterialTheme.colorScheme.onSurface
+                    color = if (sepia) SepiaPaperInk else MaterialTheme.colorScheme.onSurface,
+                    onTafsir = onTafsir,
+                    onBookmark = onBookmark,
+                    onCopy = onCopy,
+                    onPlay = onPlay
                 )
                 if (state.snapshot.isInlineTafsirMode) {
                     Spacer(Modifier.height(18.dp))
@@ -829,7 +999,10 @@ private fun PageReader(
     surahNumber: Int,
     page: Int,
     onPageChange: (Int) -> Unit,
-    onTafsir: (Ayah) -> Unit
+    onTafsir: (Ayah) -> Unit,
+    onBookmark: (Ayah) -> Unit,
+    onCopy: (Ayah) -> Unit,
+    onPlay: (Ayah) -> Unit
 ) {
     val language = state.language
     val sepia = state.snapshot.isMushafSepiaMode
@@ -848,7 +1021,7 @@ private fun PageReader(
                 color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
             ) {
                 Text(
-                    tr(language, "صفحة ${localizeDigits(page, language)} / ٦٠٤", "Page ${page} / 604", "Page ${page} / 604"),
+                    tr(language, "صفحة ${localizeDigits(page, language)} / ${localizeDigits(604, language)}", "Page ${localizeDigits(page, language)} / ${localizeDigits(604, language)}", "Page ${localizeDigits(page, language)} / ${localizeDigits(604, language)}"),
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
@@ -856,7 +1029,7 @@ private fun PageReader(
                 )
             }
             Text(
-                tr(language, "الجزء ${content.juzNumber}", "Juz ${content.juzNumber}", "Juz ${content.juzNumber}"),
+                tr(language, "الجزء ${localizeDigits(content.juzNumber, language)}", "Juz ${localizeDigits(content.juzNumber, language)}", "Juz ${localizeDigits(content.juzNumber, language)}"),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -880,7 +1053,7 @@ private fun PageReader(
             ) {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        tr(language, "المصحف الشريف — الصفحة ${page}", "Mushaf — page ${page}", "Mushaf — page ${page}"),
+                        tr(language, "المصحف الشريف — الصفحة ${localizeDigits(page, language)}", "Mushaf — page ${localizeDigits(page, language)}", "Mushaf — page ${localizeDigits(page, language)}"),
                         style = MaterialTheme.typography.labelSmall,
                         color = if (sepia) SepiaPaperInk.copy(alpha = 0.6f) else MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -896,14 +1069,17 @@ private fun PageReader(
                             )
                             Spacer(Modifier.height(4.dp))
                         }
-                        Text(
+                        AyahContextText(
+                            state = state,
                             text = slice.ayahs.joinToString(" ") { "${it.arabicText} ﴿${it.ayahNumber}﴾" },
-                            fontFamily = QuranFontFamily,
+                            ayahs = slice.ayahs,
                             fontSize = (state.snapshot.quranFontSizeSp + 1).sp,
                             lineHeight = (state.snapshot.quranFontSizeSp * 2.15f).sp,
-                            textAlign = TextAlign.Justify,
                             color = if (sepia) SepiaPaperInk else MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.fillMaxWidth()
+                            onTafsir = onTafsir,
+                            onBookmark = onBookmark,
+                            onCopy = onCopy,
+                            onPlay = onPlay
                         )
                         Spacer(Modifier.height(10.dp))
                     }
@@ -939,8 +1115,8 @@ private fun InlineTafsirList(state: DesktopState, ayahs: List<Ayah>) {
                         tr(
                             language,
                             "تفسير الآية ${localizeDigits(ayah.ayahNumber, language)}",
-                            "Tafsir of ayah ${ayah.ayahNumber}",
-                            "Tafsir du verset ${ayah.ayahNumber}"
+                            "Tafsir of ayah ${localizeDigits(ayah.ayahNumber, language)}",
+                            "Tafsir du verset ${localizeDigits(ayah.ayahNumber, language)}"
                         ),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,

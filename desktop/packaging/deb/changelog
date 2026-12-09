@@ -4,6 +4,9 @@ nour-companion (2.5.0) unstable; urgency=medium
     Android application.
   * Complete Quran with 604-page mushaf, verse view, tafsir, translations,
     search, bookmarks, inline tafsir, bookmark repositioning and hifz mode.
+    Right-click any ayah in verse, continuous or page mode for tafsir,
+    bookmark, copy, recitation and reading-position actions.
+  * Arabic-Indic or Western digits selectable for the whole interface.
   * Prayer times calculated offline for built-in cities or manual
     coordinates, with adhan notifications, pre-prayer reminders and a
     background daemon.

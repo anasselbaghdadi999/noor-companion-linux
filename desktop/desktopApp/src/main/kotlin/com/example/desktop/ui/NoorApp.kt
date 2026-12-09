@@ -1,5 +1,7 @@
 package com.example.desktop.ui
 
+import androidx.compose.foundation.DefaultContextMenuRepresentation
+import androidx.compose.foundation.LocalContextMenuRepresentation
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,6 +44,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -84,6 +87,13 @@ fun NoorApp(state: DesktopState) {
         isRtl = state.isRtl,
         animationsEnabled = state.snapshot.animationsEnabled
     ) {
+        CompositionLocalProvider(
+            LocalContextMenuRepresentation provides DefaultContextMenuRepresentation(
+                backgroundColor = MaterialTheme.colorScheme.surfaceVariant,
+                textColor = MaterialTheme.colorScheme.onSurface,
+                itemHoverColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+            )
+        ) {
         val now = rememberNow()
         val snackbar = remember { SnackbarHostState() }
         LaunchedEffect(state.message) {
@@ -111,6 +121,7 @@ fun NoorApp(state: DesktopState) {
                 hostState = snackbar,
                 modifier = Modifier.align(Alignment.BottomCenter).padding(20.dp)
             )
+        }
         }
     }
 }
@@ -208,13 +219,13 @@ private fun TopBar(state: DesktopState, now: Long) {
 
             Column(horizontalAlignment = Alignment.End, modifier = Modifier.widthIn(max = 210.dp)) {
                 Text(
-                    hijri.formattedHijri(language),
+                    localizeDigits(hijri.formattedHijri(language), language),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    hijri.formattedGregorian(language),
+                    localizeDigits(hijri.formattedGregorian(language), language),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,

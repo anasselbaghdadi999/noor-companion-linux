@@ -21,6 +21,7 @@ import com.example.platform.SettingsStore
 import com.example.platform.XdgPaths
 import com.example.state.AppThemeMode
 import com.example.state.NoorSettingsSnapshot
+import com.example.state.NumeralStyle
 import com.example.state.PrayerStreakTracker
 import java.util.Calendar
 
@@ -61,16 +62,22 @@ class DesktopState(
     val quranReaderActive: Boolean get() = selectedSurah != null && screen == DesktopScreen.QURAN
 
     init {
+        com.example.desktop.ui.setNumeralStyle(snapshot.numeralStyle)
         ensureDailyAzkarReset()
         refreshDownloads()
     }
 
-    fun t(key: StringKey): String = key.resolve(snapshot.language)
+    /** Resolved numeral style: explicit user choice, otherwise the UI language default. */
+    val numeralStyle: NumeralStyle
+        get() = snapshot.numeralStyle ?: if (language == AppLanguage.ARABIC) NumeralStyle.ARABIC else NumeralStyle.WESTERN
+
+    fun t(key: StringKey): String = com.example.desktop.ui.localizeDigits(key.resolve(snapshot.language), snapshot.language)
 
     fun update(transform: (NoorSettingsSnapshot) -> NoorSettingsSnapshot) {
         val next = transform(snapshot)
         if (next != snapshot) {
             snapshot = next
+            com.example.desktop.ui.setNumeralStyle(next.numeralStyle)
             store.save(next)
         }
     }
@@ -120,6 +127,7 @@ class DesktopState(
     fun importSettings(file: java.io.File): Boolean {
         val loaded = store.importFrom(file.toPath()) ?: return false
         snapshot = loaded
+        com.example.desktop.ui.setNumeralStyle(loaded.numeralStyle)
         return true
     }
 
@@ -136,6 +144,8 @@ class DesktopState(
     }
 
     fun setTheme(mode: AppThemeMode) = update { it.copy(themeMode = mode) }
+
+    fun setNumeralStyle(style: NumeralStyle) = update { it.copy(numeralStyle = style) }
 
     fun setAnimations(enabled: Boolean) = update { it.copy(animationsEnabled = enabled) }
 

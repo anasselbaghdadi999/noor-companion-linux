@@ -123,9 +123,9 @@ fun PrayerScreen(state: DesktopState, now: Long) {
         title = state.t(DesktopScreen.PRAYER_TIMES.titleKey),
         subtitle = tr(
             language,
-            "${snapshot.userCityName.ifBlank { schedule.cityName }} • ${schedule.hijriDateText} • ${schedule.source.label(language)}",
-            "${snapshot.userCityName.ifBlank { schedule.cityName }} • ${schedule.hijriDateText} • ${schedule.source.label(language)}",
-            "${snapshot.userCityName.ifBlank { schedule.cityName }} • ${schedule.hijriDateText} • ${schedule.source.label(language)}"
+            "${snapshot.userCityName.ifBlank { schedule.cityName }} • ${localizeDigits(schedule.hijriDateText, language)} • ${schedule.source.label(language)}",
+            "${snapshot.userCityName.ifBlank { schedule.cityName }} • ${localizeDigits(schedule.hijriDateText, language)} • ${schedule.source.label(language)}",
+            "${snapshot.userCityName.ifBlank { schedule.cityName }} • ${localizeDigits(schedule.hijriDateText, language)} • ${schedule.source.label(language)}"
         ),
         actions = {
             OutlinedButton(onClick = { notificationsRuntime = Notifier.sendTest(state.paths, language) }) {
