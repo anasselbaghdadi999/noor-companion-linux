@@ -19,3 +19,11 @@ debug.keystore
 
 # Desktop build artifacts
 *.deb
+
+# AI Studio workspace metadata
+.aistudio/
+public/
+
+# Signing material
+*.jks
+*.keystore
