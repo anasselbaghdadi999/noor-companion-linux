@@ -79,6 +79,7 @@ import com.example.desktop.ui.formatTime
 import com.example.desktop.ui.localizeDigits
 import com.example.desktop.ui.rememberNow
 import com.example.desktop.ui.tr
+import com.example.ui.theme.RecentAdhanRed
 import com.example.state.HighLatitudeRule
 import com.example.state.NoorSettingsDefaults
 import com.example.state.PrayerAlertMode
@@ -290,6 +291,8 @@ private fun NextPrayerBanner(
 ) {
     val primary = MaterialTheme.colorScheme.primary
     val deep = androidx.compose.ui.graphics.lerp(primary, Color.Black, 0.35f)
+    val recentAdhan = next?.isPostAdhanGrace == true
+    val accent = if (recentAdhan) RecentAdhanRed else IslamicGoldAccent
     Box(
         Modifier.fillMaxWidth()
             .clip(RoundedCornerShape(22.dp))
@@ -298,12 +301,17 @@ private fun NextPrayerBanner(
     ) {
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.Schedule, null, Modifier.size(20.dp), tint = IslamicGoldAccent)
+                Icon(Icons.Filled.Schedule, null, Modifier.size(20.dp), tint = accent)
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    tr(language, "الصلاة القادمة", "Next prayer", "Prochaine prière"),
+                    if (recentAdhan) {
+                        tr(language, "أُذّن قبل قليل", "Adhan called", "Adhan récent")
+                    } else {
+                        tr(language, "الصلاة القادمة", "Next prayer", "Prochaine prière")
+                    },
                     style = MaterialTheme.typography.labelMedium,
-                    color = Color.White.copy(alpha = 0.75f),
+                    color = if (recentAdhan) RecentAdhanRed else Color.White.copy(alpha = 0.75f),
+                    fontWeight = if (recentAdhan) FontWeight.Bold else FontWeight.Normal,
                     modifier = Modifier.weight(1f)
                 )
                 Text(
@@ -324,31 +332,41 @@ private fun NextPrayerBanner(
                         )
                         Text(
                             if (next.isPostAdhanGrace) {
-                                tr(language, "أُذّن منذ ${next.postAdhanMmSs}", "Adhan was ${next.postAdhanMmSs} ago", "Adhan il y a ${next.postAdhanMmSs}")
+                                PrayerTimesCalculator.formatPostAdhanElapsedLabel(
+                                    language,
+                                    next.postAdhanElapsedSeconds
+                                )
                             } else if (next.isTomorrow) {
                                 tr(language, "غداً", "Tomorrow", "Demain")
                             } else {
                                 tr(language, "اليوم", "Today", "Aujourd'hui")
                             },
                             style = MaterialTheme.typography.labelSmall,
-                            color = Color.White.copy(alpha = 0.68f)
+                            fontWeight = if (next.isPostAdhanGrace) FontWeight.Bold else FontWeight.Normal,
+                            color = if (next.isPostAdhanGrace) RecentAdhanRed else Color.White.copy(alpha = 0.68f)
                         )
                     }
                     Text(
-                        formatClock(
-                            next.remainingHours * 3600 + next.remainingMinutes * 60 + next.remainingSeconds,
-                            language
-                        ),
+                        if (next.isPostAdhanGrace) {
+                            localizeDigits(next.postAdhanMmSs, language)
+                        } else {
+                            formatClock(
+                                next.remainingHours * 3600 + next.remainingMinutes * 60 + next.remainingSeconds,
+                                language
+                            )
+                        },
                         fontSize = 38.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = if (next.isPostAdhanGrace) RecentAdhanRed else Color.White
                     )
                 }
                 Spacer(Modifier.height(10.dp))
                 LinearProgressIndicator(
-                    progress = { next.progressFraction },
+                    progress = {
+                        if (next.isPostAdhanGrace) 1f - next.progressFraction else next.progressFraction
+                    },
                     modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(50)),
-                    color = IslamicGoldAccent,
+                    color = accent,
                     trackColor = Color.White.copy(alpha = 0.18f)
                 )
             }

@@ -64,6 +64,7 @@ val SurfaceContainerHighDark = Color(0xFF213329)
 
 // Decorative Accent Accoutrements
 val IslamicGoldAccent = Color(0xFFD4AF37)
+val RecentAdhanRed = Color(0xFFFF5A5A)
 val DeepMosqueGreen = Color(0xFF083E26)
 val KaabaCubeDark = Color(0xFF1A1A1A)
 

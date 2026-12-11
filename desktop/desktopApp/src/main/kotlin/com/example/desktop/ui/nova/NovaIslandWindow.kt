@@ -108,6 +108,7 @@ import com.example.desktop.ui.tr
 import com.example.localization.AppLanguage
 import com.example.state.AppThemeMode
 import com.example.ui.theme.IslamicGoldAccent
+import com.example.ui.theme.RecentAdhanRed
 import java.awt.MouseInfo
 import java.time.LocalDate
 import java.time.LocalTime
@@ -711,10 +712,15 @@ private fun IdleIsland(
     val clock = localizeDigits(LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm")), language)
     val date = islandShortDate(language)
     val prayerName = next?.let { state.t(it.prayer.nameKey) } ?: tr(language, "الصلاة", "Prayer", "Prière")
+    val recentAdhan = next?.isPostAdhanGrace == true
+    val accent = if (recentAdhan) RecentAdhanRed else gold
     val countdown = next?.let {
-        formatClock(it.remainingHours * 3600 + it.remainingMinutes * 60 + it.remainingSeconds, language)
+        if (recentAdhan) localizeDigits(it.postAdhanMmSs, language)
+        else formatClock(it.remainingHours * 3600 + it.remainingMinutes * 60 + it.remainingSeconds, language)
     } ?: "--:--"
-    val progress = next?.progressFraction ?: 0f
+    val progress = next?.let {
+        if (recentAdhan) 1f - it.progressFraction else it.progressFraction
+    } ?: 0f
     val downloadsActive = NovaDownloads.active
     val downloadProgress = NovaDownloads.overallProgress
 
@@ -829,7 +835,7 @@ private fun IdleIsland(
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text(
                         countdown,
-                        color = ivory,
+                        color = if (recentAdhan) RecentAdhanRed else ivory,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         fontFamily = CairoFontFamily,
@@ -837,15 +843,17 @@ private fun IdleIsland(
                     )
                     Spacer(Modifier.width(5.dp))
                     Text(
-                        tr(language, "متبقي", "left", "restant"),
-                        color = muted,
+                        if (recentAdhan) tr(language, "قبل", "ago", "avant")
+                        else tr(language, "متبقي", "left", "restant"),
+                        color = if (recentAdhan) RecentAdhanRed else muted,
                         fontSize = 9.sp,
+                        fontWeight = if (recentAdhan) FontWeight.Bold else FontWeight.Normal,
                         modifier = Modifier.padding(bottom = 3.dp)
                     )
                 }
             }
         }
-        // Gold progress line: the share of the current prayer window that has elapsed.
+        // Progress line: current prayer window, or the adhan grace window in red.
         Box(
             Modifier.align(Alignment.BottomCenter)
                 .padding(bottom = if (downloadsActive) 4.dp else 0.dp)
@@ -857,7 +865,7 @@ private fun IdleIsland(
             Box(
                 Modifier.fillMaxWidth(progress.coerceIn(0f, 1f))
                     .fillMaxHeight()
-                    .background(Brush.horizontalGradient(listOf(gold.copy(alpha = 0.35f), gold)))
+                    .background(Brush.horizontalGradient(listOf(accent.copy(alpha = 0.35f), accent)))
             )
         }
         // Downloads keep reporting progress while the island is collapsed.

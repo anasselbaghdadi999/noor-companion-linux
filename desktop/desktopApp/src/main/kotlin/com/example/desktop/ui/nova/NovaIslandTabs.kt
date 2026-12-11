@@ -101,6 +101,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.prayer.PrayerCalculationMethods
 import com.example.data.prayer.PrayerScheduleService
+import com.example.data.prayer.PrayerTimesCalculator
 import com.example.desktop.DesktopScreen
 import com.example.desktop.DesktopState
 import com.example.desktop.MainWindowRegistry
@@ -128,6 +129,7 @@ import com.example.desktop.ui.tr
 import com.example.localization.AppLanguage
 import com.example.state.PrayerAlertMode
 import com.example.ui.theme.IslamicGoldAccent
+import com.example.ui.theme.RecentAdhanRed
 import java.awt.FileDialog
 import java.awt.Frame
 import java.io.File
@@ -1259,10 +1261,21 @@ fun PrayerIslandTab(
     val method = PrayerCalculationMethods.byId(snapshot.calculationMethodId)
     val prayerName = next?.let { state.t(it.prayer.nameKey) }
         ?: tr(language, "الصلاة", "Prayer", "Prière")
-    val countdown = next?.let { formatClock(it.remainingHours * 3600L + it.remainingMinutes * 60L + it.remainingSeconds, language) }
-        ?: "--:--"
+    val recentAdhan = next?.isPostAdhanGrace == true
+    val accent = if (recentAdhan) RecentAdhanRed else gold
+    val countdown = next?.let {
+        if (recentAdhan) localizeDigits(it.postAdhanMmSs, language)
+        else formatClock(it.remainingHours * 3600L + it.remainingMinutes * 60L + it.remainingSeconds, language)
+    } ?: "--:--"
     val prayerTime = next?.let { formatTime(it.prayer.hour24, it.prayer.minute, language) } ?: "--:--"
-    val progress = next?.progressFraction ?: 0f
+    val progress = next?.let {
+        if (recentAdhan) 1f - it.progressFraction else it.progressFraction
+    } ?: 0f
+    val prayerStatusLabel = if (next != null && next.isPostAdhanGrace) {
+        PrayerTimesCalculator.formatPostAdhanElapsedLabel(language, next.postAdhanElapsedSeconds)
+    } else {
+        tr(language, "متبقي على الأذان", "until the adhan", "avant l'adhan")
+    }
     val fajr = schedule?.prayers?.firstOrNull { it.id == 1 }
     val maghrib = schedule?.prayers?.firstOrNull { it.id == 5 }
     val sam = schedule?.let { s ->
@@ -1295,11 +1308,15 @@ fun PrayerIslandTab(
         GlassCard(Modifier.width(300.dp).fillMaxHeight(), gold.copy(alpha = 0.22f)) {
             Column(Modifier.fillMaxSize()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.NightsStay, null, Modifier.size(14.dp), tint = gold)
+                    Icon(Icons.Filled.NightsStay, null, Modifier.size(14.dp), tint = accent)
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        tr(language, "الصلاة القادمة", "Next prayer", "Prochaine prière"),
-                        color = gold,
+                        if (recentAdhan) {
+                            tr(language, "أُذّن قبل قليل", "Adhan called", "Adhan récent")
+                        } else {
+                            tr(language, "الصلاة القادمة", "Next prayer", "Prochaine prière")
+                        },
+                        color = accent,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.weight(1f)
@@ -1316,22 +1333,23 @@ fun PrayerIslandTab(
                 )
                 Text(
                     countdown,
-                    color = gold,
+                    color = accent,
                     fontSize = 30.sp,
                     fontWeight = FontWeight.Bold,
                     fontFamily = CairoFontFamily,
                     letterSpacing = 0.8.sp
                 )
                 Text(
-                    tr(language, "متبقي على الأذان", "until the adhan", "avant l'adhan"),
-                    color = muted,
-                    fontSize = 9.sp
+                    prayerStatusLabel,
+                    color = if (recentAdhan) RecentAdhanRed else muted,
+                    fontSize = 9.sp,
+                    fontWeight = if (recentAdhan) FontWeight.Bold else FontWeight.Normal
                 )
                 Spacer(Modifier.height(6.dp))
                 LinearProgressIndicator(
                     progress = { progress.coerceIn(0f, 1f) },
                     modifier = Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)),
-                    color = gold,
+                    color = accent,
                     trackColor = Color.White.copy(alpha = 0.08f)
                 )
                 Spacer(Modifier.height(8.dp))

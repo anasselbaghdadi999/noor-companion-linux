@@ -61,6 +61,7 @@ import com.example.desktop.ui.theme.QuranFontFamily
 import com.example.desktop.ui.tr
 import com.example.localization.AppLanguage
 import com.example.ui.theme.IslamicGoldAccent
+import com.example.ui.theme.RecentAdhanRed
 import java.time.LocalDate
 import java.util.Calendar
 
@@ -171,6 +172,8 @@ private fun NextPrayerHero(
 ) {
     val primary = MaterialTheme.colorScheme.primary
     val deep = androidx.compose.ui.graphics.lerp(primary, Color.Black, 0.32f)
+    val recentAdhan = next?.isPostAdhanGrace == true
+    val accent = if (recentAdhan) RecentAdhanRed else IslamicGoldAccent
     Surface(
         shape = RoundedCornerShape(26.dp),
         color = Color.Transparent,
@@ -199,16 +202,21 @@ private fun NextPrayerHero(
                         Icon(
                             Icons.Filled.Schedule,
                             contentDescription = null,
-                            tint = IslamicGoldAccent,
+                            tint = accent,
                             modifier = Modifier.size(22.dp)
                         )
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
-                            tr(language, "الصلاة القادمة", "Next prayer", "Prochaine prière"),
+                            if (recentAdhan) {
+                                tr(language, "أُذّن قبل قليل", "Adhan called", "Adhan récent")
+                            } else {
+                                tr(language, "الصلاة القادمة", "Next prayer", "Prochaine prière")
+                            },
                             style = MaterialTheme.typography.labelMedium,
-                            color = Color.White.copy(alpha = 0.72f)
+                            fontWeight = if (recentAdhan) FontWeight.Bold else FontWeight.Normal,
+                            color = if (recentAdhan) RecentAdhanRed else Color.White.copy(alpha = 0.72f)
                         )
                         Text(
                             state.t(next?.prayer?.nameKey ?: schedule.prayers.first().nameKey),
@@ -229,16 +237,20 @@ private fun NextPrayerHero(
                 if (next != null) {
                     Text(
                         if (next.isPostAdhanGrace) {
-                            tr(language, "منذ الأذان", "Since the adhan", "Depuis l'adhan")
+                            PrayerTimesCalculator.formatPostAdhanElapsedLabel(
+                                language,
+                                next.postAdhanElapsedSeconds
+                            )
                         } else {
                             tr(language, "متبقي", "Remaining", "Restant")
                         },
                         style = MaterialTheme.typography.labelLarge,
-                        color = Color.White.copy(alpha = 0.7f)
+                        fontWeight = if (recentAdhan) FontWeight.Bold else FontWeight.Normal,
+                        color = if (recentAdhan) RecentAdhanRed else Color.White.copy(alpha = 0.7f)
                     )
                     Text(
                         if (next.isPostAdhanGrace) {
-                            formatClock(next.postAdhanElapsedSeconds, language)
+                            localizeDigits(next.postAdhanMmSs, language)
                         } else {
                             formatClock(
                                 next.remainingHours * 3600 + next.remainingMinutes * 60 + next.remainingSeconds,
@@ -247,13 +259,15 @@ private fun NextPrayerHero(
                         },
                         fontSize = 52.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = if (recentAdhan) RecentAdhanRed else Color.White
                     )
                     Spacer(Modifier.height(10.dp))
                     LinearProgressIndicator(
-                        progress = { next.progressFraction },
+                        progress = {
+                            if (recentAdhan) 1f - next.progressFraction else next.progressFraction
+                        },
                         modifier = Modifier.fillMaxWidth().height(7.dp).clip(RoundedCornerShape(50)),
-                        color = IslamicGoldAccent,
+                        color = accent,
                         trackColor = Color.White.copy(alpha = 0.18f)
                     )
                     Spacer(Modifier.height(8.dp))
