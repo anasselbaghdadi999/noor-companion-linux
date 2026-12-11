@@ -1,5 +1,6 @@
 package com.example.platform
 
+import com.example.core.NourLog
 import com.example.state.NoorSettingsSnapshot
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonObject
@@ -52,14 +53,16 @@ class SettingsStore(private val paths: XdgPaths = XdgPaths.default()) {
         val envelope = Envelope(SCHEMA_VERSION, load())
         writeAtomic(target, gson.toJson(envelope))
         true
-    }.getOrDefault(false)
+    }.onFailure { NourLog.warn("SettingsStore.exportTo(${target.fileName})", it) }
+        .getOrDefault(false)
 
     fun importFrom(source: Path): NoorSettingsSnapshot? = runCatching {
         val snapshot = readFile(source) ?: return null
         cached = snapshot
         save(snapshot)
         snapshot
-    }.getOrNull()
+    }.onFailure { NourLog.warn("SettingsStore.importFrom(${source.fileName})", it) }
+        .getOrNull()
 
     private fun readFile(path: Path): NoorSettingsSnapshot? {
         if (!Files.isRegularFile(path)) return null
@@ -72,7 +75,8 @@ class SettingsStore(private val paths: XdgPaths = XdgPaths.default()) {
             } else {
                 gson.fromJson(text, NoorSettingsSnapshot::class.java)
             }
-        }.getOrNull()
+        }.onFailure { NourLog.warn("SettingsStore.readFile(${path.fileName})", it) }
+            .getOrNull()
     }
 
     private fun backupFile(path: Path): Path =

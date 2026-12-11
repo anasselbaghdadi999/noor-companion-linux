@@ -2,7 +2,7 @@ Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: Nour Companion
 Upstream-Contact: Nour Contributors <nour@localhost>
 Source: local build tree
-Comment: Native Linux desktop port of the Nour Companion Android app 2.5.0.
+Comment: Native Linux desktop port of the Nour Companion Android app.
 
 Files: *
 Copyright: 2026 Nour Contributors
@@ -29,3 +29,17 @@ License: OFL-1.1
  .
  The fonts are bundled unmodified and are used only for rendering Arabic
  text in this application.
+
+Files: desktop/desktopApp/src/main/resources/quran/*
+Copyright: Tanzil project (Arabic text), Sahih International (English),
+ Muhammad Hamidullah (French), Tafsir al-Sa'di (Arabic tafsir)
+License: unclassified
+ Bundled Quran data, translations and tafsir as received with the Nour
+ Android app. See THIRD-PARTY-NOTICES.md in the source tree for details.
+ Keep the upstream attributions when redistributing this data.
+
+Files: desktop/desktopApp/src/main/resources/audio/*
+Copyright: Nour Contributors
+License: unclassified
+ Bundled adhan and takbeer recordings with no embedded licence metadata.
+ Reproduced for devotional use; see THIRD-PARTY-NOTICES.md.

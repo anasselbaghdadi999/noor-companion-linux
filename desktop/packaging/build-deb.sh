@@ -1,22 +1,33 @@
 #!/bin/sh
-# Build nour-companion_<version>_amd64.deb from the staged Compose desktop app.
+# Build nour-companion_<version>_<arch>.deb from the staged Compose desktop app.
 #
-# Requirements: JDK 17+ (jlink), dpkg-deb, and Gradle 8.10.2 or newer.
-# Usage: ./packaging/build-deb.sh [version]
+# Requirements: JDK 17+ (jlink), dpkg-deb, and the Gradle wrapper (Gradle
+# 8.10.2, downloaded on first use).
+# Usage: ./packaging/build-deb.sh
 set -eu
 
-VERSION="${1:-2.7.0}"
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 ROOT=$(dirname -- "$HERE")
 cd "$ROOT"
 
-GRADLE_BIN="${GRADLE_BIN:-gradle}"
+# The application version lives only in Main.kt.
+VERSION=$(sed -n 's/.*const val APP_VERSION = "\([^"]*\)".*/\1/p' \
+    desktopApp/src/main/kotlin/com/example/desktop/Main.kt)
+if [ -z "$VERSION" ]; then
+    echo "build-deb: could not read APP_VERSION from Main.kt" >&2
+    exit 1
+fi
+
+# Derive the Debian architecture from the build host.
+ARCH=$(dpkg --print-architecture)
+
+GRADLE_BIN="${GRADLE_BIN:-./gradlew}"
 STAGE="$ROOT/build-deb"
 APP="$STAGE/opt/nour-companion"
 OUT_DIR="$ROOT/dist"
-OUT="$OUT_DIR/nour-companion_${VERSION}_amd64.deb"
+OUT="$OUT_DIR/nour-companion_${VERSION}_${ARCH}.deb"
 
-echo "==> Compiling and staging the application"
+echo "==> Compiling and staging the application ($VERSION, $ARCH)"
 "$GRADLE_BIN" :desktopApp:stageApp --console=plain
 
 echo "==> Preparing package tree"
@@ -25,6 +36,7 @@ mkdir -p "$APP/app" \
     "$STAGE/usr/bin" \
     "$STAGE/usr/share/applications" \
     "$STAGE/usr/share/metainfo" \
+    "$STAGE/usr/lib/systemd/user" \
     "$STAGE/usr/share/doc/nour-companion" \
     "$STAGE/DEBIAN"
 chmod 755 "$STAGE"
@@ -40,10 +52,12 @@ jlink \
     --strip-debug --no-header-files --no-man-pages --compress=2 \
     --output "$APP/runtime"
 
-echo "==> Installing launcher, desktop entry and icons"
+echo "==> Installing launcher, desktop entry, icons and systemd unit"
 install -m 755 packaging/nour-companion "$STAGE/usr/bin/nour-companion"
 install -m 644 packaging/nour-companion.desktop "$STAGE/usr/share/applications/nour-companion.desktop"
-install -m 644 packaging/nour-companion.metainfo.xml "$STAGE/usr/share/metainfo/nour-companion.metainfo.xml"
+sed "s/__VERSION__/$VERSION/g" packaging/nour-companion.metainfo.xml \
+    > "$STAGE/usr/share/metainfo/nour-companion.metainfo.xml"
+install -m 644 packaging/systemd/nour-companion.service "$STAGE/usr/lib/systemd/user/nour-companion.service"
 for size in 16 22 24 32 48 64 128 256 512; do
     install -Dm644 "packaging/icons/nour-companion-${size}.png" \
         "$STAGE/usr/share/icons/hicolor/${size}x${size}/apps/nour-companion.png"
@@ -56,7 +70,9 @@ chmod 644 "$STAGE/usr/share/doc/nour-companion/changelog.Debian.gz"
 
 echo "==> Writing control metadata"
 INSTALLED_SIZE=$(du -sk "$STAGE/opt" "$STAGE/usr" | awk '{s += $1} END {print s}')
-sed "s/__INSTALLED_SIZE__/$INSTALLED_SIZE/" packaging/deb/control > "$STAGE/DEBIAN/control"
+sed -e "s/__INSTALLED_SIZE__/$INSTALLED_SIZE/" \
+    -e "s/__VERSION__/$VERSION/" \
+    -e "s/__ARCH__/$ARCH/" packaging/deb/control > "$STAGE/DEBIAN/control"
 install -m 755 packaging/deb/postinst "$STAGE/DEBIAN/postinst"
 install -m 755 packaging/deb/prerm "$STAGE/DEBIAN/prerm"
 install -m 755 packaging/deb/postrm "$STAGE/DEBIAN/postrm"

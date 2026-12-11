@@ -1,6 +1,6 @@
 [Unit]
 Description=Nour Companion prayer and khatmah reminders
-Documentation=man:nour-companion(1)
+Documentation=https://github.com/anasselbaghdadi999/noor-companion-linux
 After=graphical-session.target
 
 [Service]

@@ -27,12 +27,13 @@ Compose Multiplatform Desktop 1.7.3 and Kotlin 2.0.21.
 
 ## Build
 
-Requirements: JDK 17+, Gradle 8.10.2+, `dpkg-deb` and `jlink`.
+Requirements: JDK 17+, `dpkg-deb` and `jlink`. The Gradle wrapper is pinned to
+Gradle 8.10.2.
 
 ```sh
 cd desktop
-gradle :desktopApp:stageApp        # compile and stage the app image
-./packaging/build-deb.sh           # build dist/nour-companion_2.7.0_amd64.deb
+./gradlew :desktopApp:stageApp     # compile and stage the app image
+./packaging/build-deb.sh           # build dist/nour-companion_<version>_<arch>.deb
 ```
 
 Run from the staged image during development:
@@ -52,6 +53,7 @@ java -Dfile.encoding=UTF-8 \
 | `/usr/bin/nour-companion` | launcher |
 | `/usr/share/applications/nour-companion.desktop` | desktop entry |
 | `/usr/share/icons/hicolor/*/apps/nour-companion.png` | icons 16–512 px |
+| `/usr/lib/systemd/user/nour-companion.service` | optional reminder daemon user unit |
 
 ## User data
 

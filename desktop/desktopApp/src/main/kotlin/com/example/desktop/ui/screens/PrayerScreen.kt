@@ -802,7 +802,7 @@ private fun ManualLocationDialog(state: DesktopState, onDismiss: () -> Unit) {
                     leadingIcon = { Icon(Icons.Filled.Language, null, Modifier.size(16.dp)) }
                 )
                 if (error != null) {
-                    Text(error!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall)
+                    Text(error ?: "", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall)
                 }
             }
         },

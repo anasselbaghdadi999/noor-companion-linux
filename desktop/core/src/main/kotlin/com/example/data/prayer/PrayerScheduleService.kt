@@ -1,5 +1,6 @@
 package com.example.data.prayer
 
+import com.example.core.NourLog
 import com.example.localization.AppLanguage
 import com.example.platform.XdgPaths
 import com.example.state.HighLatitudeRule
@@ -121,7 +122,9 @@ object PrayerScheduleService {
         val local = localCities(trimmed, language)
         if (trimmed.length < 2) return local
         val remote = withContext(Dispatchers.IO) {
-            runCatching { fetchGeocoding(trimmed, language) }.getOrDefault(emptyList())
+            runCatching { fetchGeocoding(trimmed, language) }
+                .onFailure { NourLog.warn("PrayerScheduleService.citySearch(\"$trimmed\")", it) }
+                .getOrDefault(emptyList())
         }
         val combined = local.toMutableList()
         for (result in remote) {
@@ -143,7 +146,7 @@ object PrayerScheduleService {
             "&count=8&language=$lang&format=json"
         val request = HttpRequest.newBuilder(URI.create(url))
             .timeout(Duration.ofSeconds(5))
-            .header("User-Agent", "Nour-Companion/2.7.0 (Linux)")
+            .header("User-Agent", "Nour-Companion (Linux)")
             .GET()
             .build()
         val response = http.send(request, HttpResponse.BodyHandlers.ofString())

@@ -436,7 +436,7 @@ object NovaSystem {
         runCatching {
             val request = HttpRequest.newBuilder(URI(url))
                 .timeout(Duration.ofSeconds(9))
-                .header("User-Agent", "Nour-Companion/2.7.0 (Linux)")
+                .header("User-Agent", "Nour-Companion (Linux)")
                 .GET()
                 .build()
             val response = client.send(request, HttpResponse.BodyHandlers.ofString())

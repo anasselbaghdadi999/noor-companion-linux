@@ -4,6 +4,16 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// Read the version from the single source of truth in Main.kt.
+val appVersion: String = file("src/main/kotlin/com/example/desktop/Main.kt")
+    .readText()
+    .lineSequence()
+    .first { "APP_VERSION" in it && "const val" in it }
+    .substringAfter('"')
+    .substringBefore('"')
+
+version = appVersion
+
 kotlin {
     jvmToolchain(17)
 }
@@ -45,7 +55,7 @@ val appJar = tasks.register<Jar>("appJar") {
         attributes(
             "Main-Class" to "com.example.desktop.MainKt",
             "Implementation-Title" to "Nour Companion",
-            "Implementation-Version" to "2.7.0",
+            "Implementation-Version" to appVersion,
             "Enable-Native-Access" to "ALL-UNNAMED"
         )
     }

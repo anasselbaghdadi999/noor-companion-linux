@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.sp
 import com.example.data.quran.AyahSearchResult
 import com.example.data.quran.KhatmahManager
 import com.example.data.quran.MushafPageMapper
+import com.example.core.NourLog
 import com.example.data.quran.QuranRepository
 import com.example.data.quran.RevelationType
 import com.example.desktop.DesktopScreen
@@ -109,10 +110,19 @@ private fun QuranLibrary(state: DesktopState) {
         }
         delay(220)
         state.quranSearchBusy = true
-        val results = withContext(Dispatchers.Default) {
-            runCatching { QuranRepository.searchAllAyahs(query, 80) }.getOrDefault(emptyList())
+        val outcome = withContext(Dispatchers.Default) {
+            runCatching { QuranRepository.searchAllAyahs(query, 80) }
+                .onFailure { NourLog.warn("QuranScreen.search(\"$query\")", it) }
         }
-        state.quranSearchResults = results
+        state.quranSearchResults = outcome.getOrDefault(emptyList())
+        if (outcome.isFailure) {
+            state.message = tr(
+                language,
+                "تعذّر البحث في القرآن، حاول مرة أخرى",
+                "Quran search failed, please try again",
+                "La recherche dans le Coran a échoué, réessayez"
+            )
+        }
         state.quranSearchBusy = false
     }
 
@@ -150,8 +160,8 @@ private fun QuranLibrary(state: DesktopState) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            if (state.snapshot.lastReadPosition != null) {
-                val last = state.snapshot.lastReadPosition!!
+            val last = state.snapshot.lastReadPosition
+            if (last != null) {
                 Surface(
                     shape = RoundedCornerShape(50),
                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
@@ -229,26 +239,29 @@ private fun QuranLibrary(state: DesktopState) {
                     state.quranSearchResults.isNullOrEmpty() -> EmptyQuranHint(
                         tr(language, "لا توجد نتائج مطابقة", "No matching ayahs", "Aucun verset correspondant")
                     )
-                    else -> LazyColumn(
-                        Modifier.fillMaxSize().padding(horizontal = 32.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        item {
-                            Text(
-                                tr(
-                                    language,
-                                    "${localizeDigits(state.quranSearchResults!!.size, language)} نتيجة",
-                                    "${state.quranSearchResults!!.size} results",
-                                    "${state.quranSearchResults!!.size} résultats"
-                                ),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                    else -> {
+                        val results = state.quranSearchResults.orEmpty()
+                        LazyColumn(
+                            Modifier.fillMaxSize().padding(horizontal = 32.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            item {
+                                Text(
+                                    tr(
+                                        language,
+                                        "${localizeDigits(results.size, language)} نتيجة",
+                                        "${results.size} results",
+                                        "${results.size} résultats"
+                                    ),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            items(results, key = { it.ayah.id }) { result ->
+                                AyahSearchCard(state, result)
+                            }
+                            item { Spacer(Modifier.height(16.dp)) }
                         }
-                        items(state.quranSearchResults!!, key = { it.ayah.id }) { result ->
-                            AyahSearchCard(state, result)
-                        }
-                        item { Spacer(Modifier.height(16.dp)) }
                     }
                 }
             }

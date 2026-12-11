@@ -287,7 +287,7 @@ object NovaMedia {
                     val connection = URL(url).openConnection().apply {
                         connectTimeout = 4_000
                         readTimeout = 6_000
-                        setRequestProperty("User-Agent", "Nour-Companion/2.7.0 (Linux)")
+                        setRequestProperty("User-Agent", "Nour-Companion (Linux)")
                     }
                     connection.getInputStream().use { it.readBytes() }
                 }

@@ -1,22 +1,68 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# Nour Companion — نور
 
-# Run and deploy your AI Studio app
+A daily worship companion for Muslims: the complete Quran with tafsir and
+translations, prayer times with adhan reminders, azkar, tasbih and a khatmah
+planner, in Arabic, English and French with full RTL layout.
 
-This contains everything you need to run your app locally.
+The project ships two targets from one repository:
 
-View your app in AI Studio: https://ai.studio/apps/f487d827-11fb-4faa-8d67-37129eed95e9
+| Target | Directory | Stack |
+| --- | --- | --- |
+| Android app | `app/` | Kotlin, Jetpack Compose, Material 3 |
+| Linux desktop app | `desktop/` | Kotlin, Compose Multiplatform Desktop, Debian packaging |
 
-## Run Locally
+Both share the same Quran data, translations, tafsir, fonts and adhan audio,
+and the desktop build reimplements the Android feature set natively instead of
+embedding a phone UI.
 
-**Prerequisites:**  [Android Studio](https://developer.android.com/studio)
+## Features
 
+- Complete Quran (114 surahs, 6,236 ayat) with a 604-page mushaf, verse and
+  continuous reading modes, inline tafsir, English/French translations, search,
+  bookmarks and hifz mode.
+- Arabic-Indic (٠١٢٣) or Western (0123) digits, light/dark/sepia themes, bundled
+  Amiri, Amiri Quran and Cairo fonts with full Quranic marks.
+- Offline prayer times for built-in cities or manual coordinates, Hijri date,
+  adhan notifications and a post-adhan grace countdown.
+- Azkar with counters, the Forty Hadith of an-Nawawi, the 99 Names of Allah,
+  authentic ruqyah, a digital tasbih and a Quran khatmah planner.
+- Nova Island (desktop): an always-on-top capsule with a live clock, Hijri date,
+  prayer countdown and six Linux-native tabs — Media (MPRIS), Radio, Downloads,
+  Prayer, Timer and System.
 
-1. Open Android Studio
-2. Select **Open** and choose the directory containing this project
-3. Allow Android Studio to fix any incompatibilities as it imports the project.
-4. Create a file named `.env` in the project directory and set `GEMINI_API_KEY` in that file to your Gemini API key (see `.env.example` for an example)
-5. Remove this line from the app's `build.gradle.kts` file: `signingConfig = signingConfigs.getByName("debugConfig")`
-6. Run the app on an emulator or physical device
-7. If you have already published your app in AI Studio, please [request upload key reset](https://support.google.com/googleplay/android-developer/answer/9842756#zippy=%2Crequest-an-upload-key-reset) in Google Play Console.
+## Android build
+
+Requirements: Android Studio or a JDK 17+ with the Android SDK, and the Gradle
+wrapper in the repository root.
+
+```sh
+./gradlew :app:assembleDebug     # debug APK
+./gradlew :app:test              # unit tests
+```
+
+## Desktop build and install
+
+Requirements: JDK 17+, `dpkg-deb` and `jlink`. The Gradle wrapper under
+`desktop/` is pinned to Gradle 8.10.2 and downloads it on first use.
+
+```sh
+cd desktop
+./gradlew :desktopApp:stageApp        # compile and stage the app image
+./packaging/build-deb.sh              # build dist/nour-companion_<version>_amd64.deb
+sudo apt install ./dist/nour-companion_<version>_amd64.deb
+```
+
+The package installs a private Java runtime, a launcher at
+`/usr/bin/nour-companion`, a desktop entry, icons and the Nova Island systemd
+user unit. Settings stay in `~/.config/nour-companion`, downloads and
+recitations in `~/.local/share/nour-companion`, and are preserved on removal.
+
+See [`desktop/README.md`](desktop/README.md) for the package layout, command
+line options and source layout.
+
+## Licence
+
+Nour Companion is free software licensed under the
+[GNU General Public License, version 3 or later](LICENSE). Third-party fonts,
+Quran data, recitations and streaming endpoints are documented in
+[`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).

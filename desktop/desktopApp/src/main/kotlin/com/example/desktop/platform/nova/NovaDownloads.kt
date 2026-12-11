@@ -397,7 +397,7 @@ object NovaDownloads {
                     connectTimeout = 20_000
                     readTimeout = 30_000
                     instanceFollowRedirects = true
-                    setRequestProperty("User-Agent", "Nour-Companion/2.7.0 (Linux)")
+                    setRequestProperty("User-Agent", "Nour-Companion (Linux)")
                     if (existing > 0) setRequestProperty("Range", "bytes=$existing-")
                 }
                 task.connection = connection

@@ -44,6 +44,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.content.NawawiHadithData
+import com.example.core.NourLog
 import com.example.data.prayer.PrayerScheduleService
 import com.example.data.prayer.PrayerTimesCalculator
 import com.example.data.quran.QuranRepository
@@ -88,7 +89,8 @@ fun DashboardScreen(state: DesktopState, now: Long) {
         val base = pool[dayOfYear % pool.size]
         val loaded = runCatching {
             QuranRepository.loadSurahAyahs(base.surahNumber).firstOrNull { it.ayahNumber == base.ayahNumber }
-        }.getOrNull()
+        }.onFailure { NourLog.warn("Dashboard.dailyAyah(${base.surahNumber}:${base.ayahNumber})", it) }
+            .getOrNull()
         loaded ?: base
     }
     val dailyHadith = remember(dayOfYear) {

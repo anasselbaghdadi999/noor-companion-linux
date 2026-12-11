@@ -1,3 +1,17 @@
+nour-companion (2.7.1) unstable; urgency=medium
+
+  * Maintenance release: version now comes from a single constant, the
+    Gradle wrapper is installed, and packaging derives version, architecture
+    and metainfo from the build.
+  * Fixed the About page website link and removed a stray Persian language
+    claim from the About description.
+  * Hardened error handling so suppressed failures are logged, and removed
+    unsafe non-null assertions in Quran, prayer and state code.
+  * Added core unit tests for prayer times, Hijri conversion and Quran
+    loading/search, plus CI for Android tests, desktop tests and packaging.
+
+ -- Nour Contributors <nour@localhost>  Fri, 11 Dec 2026 18:00:00 +0000
+
 nour-companion (2.7.0) unstable; urgency=medium
 
   * Nova Island now ships six Linux-native tabs ported from the Nova

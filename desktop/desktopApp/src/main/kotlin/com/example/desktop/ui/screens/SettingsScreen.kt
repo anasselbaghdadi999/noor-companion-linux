@@ -62,6 +62,7 @@ import androidx.compose.ui.unit.sp
 import com.example.data.quran.KhatmahManager
 import com.example.data.quran.QuranReadingStyle
 import com.example.data.quran.QuranReciter
+import com.example.desktop.APP_VERSION
 import com.example.desktop.DesktopScreen
 import com.example.desktop.DesktopState
 import com.example.desktop.platform.AutostartManager
@@ -115,7 +116,7 @@ fun SettingsScreen(state: DesktopState) {
                 modifier = Modifier.padding(horizontal = 10.dp)
             )
             Text(
-                localizeDigits(tr(language, "نور 2.7.0", "Nour 2.7.0", "Nour 2.7.0"), language),
+                localizeDigits(tr(language, "نور $APP_VERSION", "Nour $APP_VERSION", "Nour $APP_VERSION"), language),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
@@ -155,9 +156,9 @@ fun SettingsScreen(state: DesktopState) {
                 localizeDigits(
                     tr(
                         language,
-                        "الإصدار 2.7.0 • لينكس x86_64\nملف الحزمة .deb",
-                        "Version 2.7.0 • Linux x86_64\n.deb package",
-                        "Version 2.7.0 • Linux x86_64\nPaquet .deb"
+                        "الإصدار $APP_VERSION • لينكس x86_64\nملف الحزمة .deb",
+                        "Version $APP_VERSION • Linux x86_64\n.deb package",
+                        "Version $APP_VERSION • Linux x86_64\nPaquet .deb"
                     ),
                     language
                 ),
@@ -1006,13 +1007,13 @@ private fun AboutSettings(state: DesktopState) {
     val language = state.language
     SettingSection(
         title = tr(language, "نور — رفيقك اليومي", "Nour — your daily companion", "Nour — votre compagnon"),
-        subtitle = localizeDigits(tr(language, "نسخة سطح مكتب أصلية من تطبيق نور 2.7.0", "A native desktop port of Nour 2.7.0", "Portage natif de Nour 2.7.0"), language)
+        subtitle = localizeDigits(tr(language, "نسخة سطح مكتب أصلية من تطبيق نور $APP_VERSION", "A native desktop port of Nour $APP_VERSION", "Portage natif de Nour $APP_VERSION"), language)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             com.example.desktop.ui.components.NoorLogo(64)
             Spacer(Modifier.width(16.dp))
             Column {
-                Text("Nour Companion 2.7.0", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("Nour Companion $APP_VERSION", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text(
                     tr(language, "Kotlin • Compose Multiplatform 1.7.3 • JDK 17", "Kotlin • Compose Multiplatform 1.7.3 • JDK 17", "Kotlin • Compose Multiplatform 1.7.3 • JDK 17"),
                     style = MaterialTheme.typography.labelSmall,
@@ -1029,7 +1030,7 @@ private fun AboutSettings(state: DesktopState) {
         Text(
             tr(
                 language,
-                "نور تطبيق إسلامي شامل: القرآن الكريم كاملاً مع التفسير والترجمة، مواقيت الصلاة، الأذكار، الأربعون النووية، أسماء الله الحسنى، الرقية الشرعية، المسبحة، وختمة القرآن. صُمم للحاسوب مع دعم كامل للعربية والفارسية والفرنسية، وواجهة RTL/LTR، واختصارات لوحة مفاتيح.",
+                "نور تطبيق إسلامي شامل: القرآن الكريم كاملاً مع التفسير والترجمة، مواقيت الصلاة، الأذكار، الأربعون النووية، أسماء الله الحسنى، الرقية الشرعية، المسبحة، وختمة القرآن. صُمم للحاسوب مع دعم كامل للعربية والإنجليزية والفرنسية، وواجهة RTL/LTR، واختصارات لوحة مفاتيح.",
                 "Nour is a complete Islamic desktop companion: the full Quran with tafsir and translation, prayer times, azkar, the Forty Hadith, the 99 Names, ruqyah, tasbih and khatmah. Built for the desktop with Arabic, English and French, RTL/LTR and keyboard shortcuts.",
                 "Nour est un compagnon islamique complet : le Coran avec tafsir et traduction, horaires, azkar, les Quarante Hadiths, les 99 Noms, ruqya, chapelet et khatmah."
             ),
@@ -1041,7 +1042,7 @@ private fun AboutSettings(state: DesktopState) {
         InfoLine(tr(language, "الخطوط", "Fonts", "Polices"), "Amiri, Amiri Quran, Cairo — SIL Open Font License 1.1")
         InfoLine(tr(language, "النصوص", "Texts", "Textes"), "Quran JSON, tafsir, translations bundled offline")
         InfoLine(tr(language, "الرخصة", "License", "Licence"), "GPL-3.0-or-later • © Nour contributors")
-        InfoLine(tr(language, "الموقع", "Website", "Site"), "https://github.com/")
+        InfoLine(tr(language, "الموقع", "Website", "Site"), "https://github.com/anasselbaghdadi999/noor-companion-linux")
         VerticalGap(14)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = { state.navigate(DesktopScreen.DASHBOARD) }) {

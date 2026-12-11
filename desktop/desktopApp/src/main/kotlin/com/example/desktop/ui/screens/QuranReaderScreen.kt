@@ -623,13 +623,14 @@ private fun ReaderHeader(state: DesktopState, surahNumber: Int, language: AppLan
                     style = MaterialTheme.typography.labelSmall,
                     color = if (sepia) SepiaPaperInk.copy(alpha = 0.6f) else MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                if (state.snapshot.lastReadPosition?.surahNumber == surahNumber) {
+                val lastRead = state.snapshot.lastReadPosition
+                if (lastRead?.surahNumber == surahNumber) {
                     Text(
                         tr(
                             language,
-                            "آخر موضع: الآية ${state.snapshot.lastReadPosition!!.ayahNumber}",
-                            "Last read: ayah ${state.snapshot.lastReadPosition!!.ayahNumber}",
-                            "Dernier verset : ${state.snapshot.lastReadPosition!!.ayahNumber}"
+                            "آخر موضع: الآية ${lastRead.ayahNumber}",
+                            "Last read: ayah ${lastRead.ayahNumber}",
+                            "Dernier verset : ${lastRead.ayahNumber}"
                         ),
                         style = MaterialTheme.typography.labelSmall,
                         color = if (sepia) SepiaPaperInk.copy(alpha = 0.6f) else MaterialTheme.colorScheme.onSurfaceVariant

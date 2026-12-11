@@ -1,6 +1,7 @@
 package com.example.data.quran
 
 import com.example.core.CoreUtils
+import com.example.core.NourLog
 import com.google.gson.JsonParser
 import java.io.File
 import java.io.InputStream
@@ -93,7 +94,11 @@ object QuranRepository {
             ?: System.getProperty("nour.quran.dir")
             ?: "/usr/share/nour-companion/quran"
         val file = File(externalDir, "s_$surahNumber.json")
-        if (file.isFile) return runCatching { file.inputStream() }.getOrNull()
+        if (file.isFile) {
+            return runCatching { file.inputStream() }
+                .onFailure { NourLog.warn("QuranRepository.openSurahFile(${file.name})", it) }
+                .getOrNull()
+        }
         return javaClass.classLoader?.getResourceAsStream("quran/s_$surahNumber.json")
             ?: Thread.currentThread().contextClassLoader?.getResourceAsStream("quran/s_$surahNumber.json")
     }

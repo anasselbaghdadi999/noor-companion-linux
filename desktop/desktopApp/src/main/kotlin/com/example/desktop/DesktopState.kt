@@ -91,10 +91,11 @@ class DesktopState(
     }
 
     fun openSurah(number: Int) {
-        selectedSurah = number.coerceIn(1, 114)
+        val surah = number.coerceIn(1, 114)
+        selectedSurah = surah
         screen = DesktopScreen.QURAN
         focusedAyah = null
-        markLastRead(selectedSurah!!, 1)
+        markLastRead(surah, 1)
     }
 
     fun closeSurah() {

@@ -14,6 +14,7 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
+import com.example.core.NourLog
 import com.example.desktop.platform.NourAudio
 import com.example.desktop.platform.NourDaemon
 import com.example.desktop.platform.Notifier
@@ -26,7 +27,8 @@ import com.example.platform.XdgPaths
 import kotlinx.coroutines.delay
 import javax.swing.JFrame
 
-private const val APP_VERSION = "2.7.0"
+/** Single source of truth for the application version. */
+internal const val APP_VERSION = "2.7.1"
 
 fun main(args: Array<String>) {
     when {
@@ -89,7 +91,7 @@ fun main(args: Array<String>) {
                 javaClass.getResourceAsStream("/icons/nour-256.png")?.use { stream ->
                     window.iconImage = javax.imageio.ImageIO.read(stream)
                 }
-            }
+            }.onFailure { NourLog.warn("Main.windowIcon", it) }
             SchedulerLoop(state)
             NoorApp(state)
         }
@@ -183,7 +185,7 @@ private fun SchedulerLoop(state: DesktopState) {
                         NourAudio.playBundled(state.paths, file, event.title)
                     }
                 }
-            }
+            }.onFailure { NourLog.warn("Main.schedulerLoop", it) }
             delay(20_000)
         }
     }
