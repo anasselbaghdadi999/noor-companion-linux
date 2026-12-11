@@ -29,6 +29,10 @@ class XdgPaths(
     val quranIndexDir: Path = cacheDir.resolve("quran-index")
     val runDir: Path = runtimeHome.resolve("nour-companion")
 
+    /** XDG user directories (user-dirs.dirs), used by the Nova downloads/system tabs. */
+    val downloadsDir: Path = userDir("XDG_DOWNLOAD_DIR", "Downloads")
+    val picturesDir: Path = userDir("XDG_PICTURES_DIR", "Pictures")
+
     val settingsFile: Path = configDir.resolve("settings.json")
     val userDataFile: Path = dataDir.resolve("user-data.json")
     val lockFile: Path = runDir.resolve("nour-companion.lock")
@@ -62,6 +66,25 @@ class XdgPaths(
                 if (!alive) Files.deleteIfExists(daemonPidFile)
             }
         }
+    }
+
+    /**
+     * Reads a path from ~/.config/user-dirs.dirs. The XDG helper is not always installed,
+     * so the file is parsed directly and the conventional folder is used as a fallback.
+     */
+    private fun userDir(key: String, fallbackName: String): Path {
+        val home = System.getProperty("user.home")
+        val fallback = Path.of(home, fallbackName).toAbsolutePath().normalize()
+        return runCatching {
+            val file = configHome.resolve("user-dirs.dirs").toFile()
+            if (!file.isFile) return fallback
+            val pattern = Regex("""^\s*${Regex.escape(key)}="([^"]*)"""", RegexOption.MULTILINE)
+            val raw = pattern.find(file.readText())?.groupValues?.get(1) ?: return fallback
+            val expanded = raw
+                .replace("\$HOME", home)
+                .replace("\${HOME}", home)
+            if (expanded.isBlank()) fallback else Path.of(expanded).toAbsolutePath().normalize()
+        }.getOrDefault(fallback)
     }
 
     fun sharedResource(vararg parts: String): File {

@@ -14,6 +14,7 @@ dependencies {
     implementation(compose.material3)
     implementation(compose.materialIconsExtended)
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.9.0")
+    implementation("com.google.code.gson:gson:2.11.0")
 
     // JavaFX Media: bundled GStreamer-lite + MP3 decoder, no system codec dependency.
     implementation("org.openjfx:javafx-base:21.0.7:linux")
@@ -44,7 +45,7 @@ val appJar = tasks.register<Jar>("appJar") {
         attributes(
             "Main-Class" to "com.example.desktop.MainKt",
             "Implementation-Title" to "Nour Companion",
-            "Implementation-Version" to "2.6.0",
+            "Implementation-Version" to "2.7.0",
             "Enable-Native-Access" to "ALL-UNNAMED"
         )
     }

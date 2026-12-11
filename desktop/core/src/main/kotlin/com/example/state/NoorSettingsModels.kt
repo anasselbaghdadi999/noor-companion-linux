@@ -72,6 +72,17 @@ data class NoorSettingsSnapshot(
     val novaIslandDhikrEnabled: Boolean = true,
     val novaIslandDhikrIntervalMinutes: Int = 30,
     val novaIslandPrayerAlertsEnabled: Boolean = true,
+    /** Quran radio: station id, 0-100 volume, and stop-when-the-adhan-starts. */
+    val novaIslandRadioStationId: String = "cairo",
+    val novaIslandRadioVolume: Int = 80,
+    val novaIslandRadioPauseAtPrayer: Boolean = true,
+    /** Focus rounds used by the island timer (focus / short break / long break). */
+    val novaIslandTimerFocusMinutes: Int = 25,
+    val novaIslandTimerBreakMinutes: Int = 5,
+    val novaIslandTimerLongBreakMinutes: Int = 15,
+    /** Optional user-supplied adhan files (empty = use the bundled adhan). */
+    val customAdhanPath: String = "",
+    val customFajrAdhanPath: String = "",
     val tasbihCount: Int = 0,
     val sessionTasbihTotal: Int = 0,
     val activeTasbihPhraseIndex: Int = 0,

@@ -32,7 +32,7 @@ Requirements: JDK 17+, Gradle 8.10.2+, `dpkg-deb` and `jlink`.
 ```sh
 cd desktop
 gradle :desktopApp:stageApp        # compile and stage the app image
-./packaging/build-deb.sh           # build dist/nour-companion_2.6.0_amd64.deb
+./packaging/build-deb.sh           # build dist/nour-companion_2.7.0_amd64.deb
 ```
 
 Run from the staged image during development:

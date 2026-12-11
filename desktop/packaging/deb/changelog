@@ -1,3 +1,30 @@
+nour-companion (2.7.0) unstable; urgency=medium
+
+  * Nova Island now ships six Linux-native tabs ported from the Nova
+    Island design: Media, Radio, Downloads, Prayer, Timer and System.
+  * Media reads any MPRIS player (VLC, Rhythmbox, Spotify, Firefox/Chrome/
+    Brave, including YouTube) with artwork, seek, previous/play/next,
+    volume, mute and an always-on-top mini player.
+  * Radio adds the Quran radio catalogue (stations, reciters and selected
+    surahs), live streaming with reconnect, volume and pause-at-prayer.
+  * Downloads watches the XDG download folder through WatchService, shows
+    progress, speed and ETA, and can pause/resume/open links started by
+    Nour. Browser partial files are monitored only.
+  * Prayer adds the full daily times list (imsak, fajr, sunrise, dhuhr,
+    asr, maghrib, isha), Hijri date, city and method, a Ramadan
+    iftar/imsak countdown, alert and radio buttons, adhan mode and custom
+    adhan files.
+  * Timer adds 1/5/10/25-minute presets, a free plus/minus five-minute
+    timer up to three hours, focus rounds (25/5/15), a progress ring and
+    a repeating 30-second alarm.
+  * System adds Open-Meteo weather, CPU/RAM, network/ping/speed,
+    microphone/camera use, screen brightness, clipboard history and
+    screenshots through native Linux tools.
+  * All new settings are persisted in the XDG settings file.
+  * Version bump to 2.7.0.
+
+ -- Nour Contributors <nour@localhost>  Fri, 11 Dec 2026 12:00:00 +0000
+
 nour-companion (2.6.0) unstable; urgency=medium
 
   * Nova Island: an interactive always-on-top capsule at the top of the

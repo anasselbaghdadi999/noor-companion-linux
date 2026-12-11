@@ -17,6 +17,7 @@ import androidx.compose.ui.window.rememberWindowState
 import com.example.desktop.platform.NourAudio
 import com.example.desktop.platform.NourDaemon
 import com.example.desktop.platform.Notifier
+import com.example.desktop.platform.nova.NovaRadio
 import com.example.desktop.platform.PrayerScheduler
 import com.example.desktop.ui.NoorApp
 import com.example.desktop.ui.nova.NovaIslandWindow
@@ -25,7 +26,7 @@ import com.example.platform.XdgPaths
 import kotlinx.coroutines.delay
 import javax.swing.JFrame
 
-private const val APP_VERSION = "2.6.0"
+private const val APP_VERSION = "2.7.0"
 
 fun main(args: Array<String>) {
     when {
@@ -175,7 +176,10 @@ private fun SchedulerLoop(state: DesktopState) {
             runCatching {
                 PrayerScheduler.runOnce(state.paths, state.snapshot) { event ->
                     Notifier.send(event, state.paths)
-                    event.audioFile?.let { file ->
+                    if (event.isAdhan) NovaRadio.pauseForPrayer()
+                    val custom = event.customAudioPath
+                    if (custom != null) NourAudio.playFile(java.io.File(custom), event.title, isAdhan = true)
+                    else event.audioFile?.let { file ->
                         NourAudio.playBundled(state.paths, file, event.title)
                     }
                 }

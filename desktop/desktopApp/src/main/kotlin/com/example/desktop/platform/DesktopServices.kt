@@ -19,6 +19,7 @@ data class PrayerEvent(
     val title: String,
     val body: String,
     val audioFile: String? = null,
+    val customAudioPath: String? = null,
     val isAdhan: Boolean = false,
     val urgency: String = "normal"
 )
@@ -112,12 +113,31 @@ object PrayerScheduler {
                     AppLanguage.ENGLISH -> "It is time for $name prayer • $city"
                     AppLanguage.FRENCH -> "C'est l'heure de la prière $name • $city"
                 }
+                val customPath = when {
+                    prayer.id == 1 && settings.customFajrAdhanPath.isNotBlank() &&
+                        File(settings.customFajrAdhanPath).isFile -> settings.customFajrAdhanPath
+                    settings.customAdhanPath.isNotBlank() && File(settings.customAdhanPath).isFile ->
+                        settings.customAdhanPath
+                    else -> null
+                }
                 val audio = when (settings.prayerAlertMode) {
-                    PrayerAlertMode.FULL_ADHAN -> if (prayer.id == 1) "adhan_fajr.mp3" else "adhan_full.mp3"
+                    PrayerAlertMode.FULL_ADHAN ->
+                        if (customPath == null) {
+                            if (prayer.id == 1) "adhan_fajr.mp3" else "adhan_full.mp3"
+                        } else null
                     PrayerAlertMode.SHORT_TAKBEER -> "takbeer_short.wav"
                     PrayerAlertMode.VIBRATION_ONLY, PrayerAlertMode.SILENT -> null
                 }
-                onEvent(PrayerEvent(title, body, audio, isAdhan = true, urgency = "critical"))
+                onEvent(
+                    PrayerEvent(
+                        title = title,
+                        body = body,
+                        audioFile = audio,
+                        customAudioPath = if (settings.prayerAlertMode == PrayerAlertMode.FULL_ADHAN) customPath else null,
+                        isAdhan = true,
+                        urgency = "critical"
+                    )
+                )
             }
 
             // Pre-prayer reminder
@@ -287,7 +307,9 @@ object NourDaemon {
                 val settings = store.load()
                 PrayerScheduler.runOnce(paths, settings) { event ->
                     Notifier.send(event, paths)
-                    event.audioFile?.let { playInBackground(paths, it) }
+                    val custom = event.customAudioPath
+                    if (custom != null) playFileInBackground(paths, custom)
+                    else event.audioFile?.let { playInBackground(paths, it) }
                 }
                 val now = System.currentTimeMillis()
                 if (now - lastCleanup > TimeUnit.HOURS.toMillis(6)) {
@@ -304,12 +326,22 @@ object NourDaemon {
     fun playInBackground(paths: XdgPaths, fileName: String) {
         runCatching {
             val file = NourAudio.extractBundled(paths, fileName)
+            playFileInBackground(paths, file.absolutePath)
+        }.onFailure { Notifier.log(paths, "audio error: ${it.message}") }
+    }
+
+    fun playFileInBackground(paths: XdgPaths, path: String) {
+        runCatching {
+            if (!File(path).isFile) {
+                Notifier.log(paths, "cannot play custom adhan: $path is missing")
+                return@runCatching
+            }
             val ffplay = listOf("/usr/bin/ffplay", "/usr/bin/ffplay6").firstOrNull { File(it).canExecute() }
             if (ffplay != null) {
-                ProcessBuilder(ffplay, "-nodisp", "-autoexit", "-loglevel", "quiet", file.absolutePath)
+                ProcessBuilder(ffplay, "-nodisp", "-autoexit", "-loglevel", "quiet", path)
                     .start()
             } else {
-                Notifier.log(paths, "cannot play ${fileName}: ffplay missing")
+                Notifier.log(paths, "cannot play $path: ffplay missing")
             }
         }.onFailure { Notifier.log(paths, "audio error: ${it.message}") }
     }

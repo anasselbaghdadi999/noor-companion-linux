@@ -159,6 +159,27 @@ class DesktopState(
     fun setNovaIslandPrayerAlertsEnabled(enabled: Boolean) =
         update { it.copy(novaIslandPrayerAlertsEnabled = enabled) }
 
+    fun setNovaIslandRadioStation(id: String) =
+        update { it.copy(novaIslandRadioStationId = id.takeIf(String::isNotBlank) ?: "cairo") }
+
+    fun setNovaIslandRadioVolume(volume: Int) =
+        update { it.copy(novaIslandRadioVolume = volume.coerceIn(0, 100)) }
+
+    fun setNovaIslandRadioPauseAtPrayer(enabled: Boolean) =
+        update { it.copy(novaIslandRadioPauseAtPrayer = enabled) }
+
+    fun setNovaIslandTimerDurations(focus: Int, shortBreak: Int, longBreak: Int) = update {
+        it.copy(
+            novaIslandTimerFocusMinutes = focus.coerceIn(1, 180),
+            novaIslandTimerBreakMinutes = shortBreak.coerceIn(1, 60),
+            novaIslandTimerLongBreakMinutes = longBreak.coerceIn(1, 120)
+        )
+    }
+
+    fun setCustomAdhanPath(path: String) = update { it.copy(customAdhanPath = path.trim()) }
+
+    fun setCustomFajrAdhanPath(path: String) = update { it.copy(customFajrAdhanPath = path.trim()) }
+
     fun previewNovaIslandDhikr() {
         if (snapshot.novaIslandEnabled) novaIslandPreviewRequest++
     }

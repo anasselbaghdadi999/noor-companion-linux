@@ -5,7 +5,7 @@
 # Usage: ./packaging/build-deb.sh [version]
 set -eu
 
-VERSION="${1:-2.6.0}"
+VERSION="${1:-2.7.0}"
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 ROOT=$(dirname -- "$HERE")
 cd "$ROOT"

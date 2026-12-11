@@ -115,7 +115,7 @@ fun SettingsScreen(state: DesktopState) {
                 modifier = Modifier.padding(horizontal = 10.dp)
             )
             Text(
-                localizeDigits(tr(language, "نور 2.6.0", "Nour 2.6.0", "Nour 2.6.0"), language),
+                localizeDigits(tr(language, "نور 2.7.0", "Nour 2.7.0", "Nour 2.7.0"), language),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
@@ -155,9 +155,9 @@ fun SettingsScreen(state: DesktopState) {
                 localizeDigits(
                     tr(
                         language,
-                        "الإصدار 2.6.0 • لينكس x86_64\nملف الحزمة .deb",
-                        "Version 2.6.0 • Linux x86_64\n.deb package",
-                        "Version 2.6.0 • Linux x86_64\nPaquet .deb"
+                        "الإصدار 2.7.0 • لينكس x86_64\nملف الحزمة .deb",
+                        "Version 2.7.0 • Linux x86_64\n.deb package",
+                        "Version 2.7.0 • Linux x86_64\nPaquet .deb"
                     ),
                     language
                 ),
@@ -1006,13 +1006,13 @@ private fun AboutSettings(state: DesktopState) {
     val language = state.language
     SettingSection(
         title = tr(language, "نور — رفيقك اليومي", "Nour — your daily companion", "Nour — votre compagnon"),
-        subtitle = localizeDigits(tr(language, "نسخة سطح مكتب أصلية من تطبيق نور 2.6.0", "A native desktop port of Nour 2.6.0", "Portage natif de Nour 2.6.0"), language)
+        subtitle = localizeDigits(tr(language, "نسخة سطح مكتب أصلية من تطبيق نور 2.7.0", "A native desktop port of Nour 2.7.0", "Portage natif de Nour 2.7.0"), language)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             com.example.desktop.ui.components.NoorLogo(64)
             Spacer(Modifier.width(16.dp))
             Column {
-                Text("Nour Companion 2.6.0", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("Nour Companion 2.7.0", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text(
                     tr(language, "Kotlin • Compose Multiplatform 1.7.3 • JDK 17", "Kotlin • Compose Multiplatform 1.7.3 • JDK 17", "Kotlin • Compose Multiplatform 1.7.3 • JDK 17"),
                     style = MaterialTheme.typography.labelSmall,
