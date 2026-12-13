@@ -22,7 +22,8 @@ Compose Multiplatform Desktop 1.7.3 and Kotlin 2.0.21.
 - Azkar with counters, the Forty Hadith of an-Nawawi, the 99 Names of Allah,
   authentic ruqyah, a digital tasbih and a khatmah planner.
 - Arabic, English and French interfaces with full RTL layout; light, dark and
-  sepia themes; bundled Amiri and Cairo fonts with Quranic marks.
+  sepia modes plus five color palettes; bundled Amiri and Cairo fonts with
+  Quranic marks.
 - Keyboard shortcuts: `Ctrl+1`…`Ctrl+0`, `Ctrl+F`, `Ctrl+,`, `Ctrl+Q`,
   `Ctrl++`/`Ctrl+-`, `F11`, `Esc`.
 

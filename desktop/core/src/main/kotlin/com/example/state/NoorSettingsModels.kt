@@ -65,6 +65,7 @@ data class SavedPrayerConfig(
 data class NoorSettingsSnapshot(
     val language: AppLanguage = AppLanguage.ARABIC,
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
+    val colorTheme: AppColorTheme = AppColorTheme.EMERALD_GOLD,
     /** null = follow the UI language (Arabic digits for Arabic, Western otherwise). */
     val numeralStyle: NumeralStyle? = null,
     /** Nova Island: an always-on-top capsule that stays alive while the main window is minimised. */

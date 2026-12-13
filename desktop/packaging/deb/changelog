@@ -1,3 +1,16 @@
+nour-companion (2.8.1) unstable; urgency=medium
+
+  * Add five selectable color palettes: Emerald & Gold (default), Royal
+    Navy & Amber, Royal Burgundy & Bronze, Deep Teal & Terracotta, and
+    Olive & Sand. Each adapts to Light and Dark modes and persists in the
+    XDG settings file.
+  * Add the palette picker to Settings -> Appearance, with live color
+    previews and the selected palette carried into Nova Island.
+  * Keep the parchment Sepia mode, Arabic fonts, RTL layout, numeral style
+    and all existing Nova Island tabs unchanged.
+
+ -- Nour Contributors <nour@localhost>  Sun, 13 Dec 2026 15:00:00 +0000
+
 nour-companion (2.7.1) unstable; urgency=medium
 
   * Maintenance release: version now comes from a single constant, the

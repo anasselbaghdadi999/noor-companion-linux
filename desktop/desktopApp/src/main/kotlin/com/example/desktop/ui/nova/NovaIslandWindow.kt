@@ -414,7 +414,8 @@ fun NovaIslandWindow(state: DesktopState, onIslandClosed: () -> Unit = {}) {
         NoorDesktopTheme(
             themeMode = snapshot.themeMode,
             isRtl = state.isRtl,
-            animationsEnabled = snapshot.animationsEnabled
+            animationsEnabled = snapshot.animationsEnabled,
+            colorTheme = snapshot.colorTheme
         ) {
             // The original Nova Island is an LTR window; Arabic text stays RTL inside its blocks.
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {

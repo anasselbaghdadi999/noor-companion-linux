@@ -19,6 +19,7 @@ import com.example.localization.StringKey
 import com.example.localization.resolve
 import com.example.platform.SettingsStore
 import com.example.platform.XdgPaths
+import com.example.state.AppColorTheme
 import com.example.state.AppThemeMode
 import com.example.state.NoorSettingsSnapshot
 import com.example.state.NumeralStyle
@@ -147,6 +148,7 @@ class DesktopState(
     }
 
     fun setTheme(mode: AppThemeMode) = update { it.copy(themeMode = mode) }
+    fun setColorTheme(theme: AppColorTheme) = update { it.copy(colorTheme = theme) }
 
     fun setNumeralStyle(style: NumeralStyle) = update { it.copy(numeralStyle = style) }
 
@@ -414,10 +416,12 @@ class DesktopState(
     fun resetSettings() {
         val language = snapshot.language
         val theme = snapshot.themeMode
+        val colorTheme = snapshot.colorTheme
         update {
             NoorSettingsSnapshot(
                 language = language,
                 themeMode = theme,
+                colorTheme = colorTheme,
                 onboardingCompleted = true,
                 userLatitude = it.userLatitude,
                 userLongitude = it.userLongitude,

@@ -1,7 +1,10 @@
 package com.example.desktop.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -72,9 +75,11 @@ import com.example.desktop.ui.components.PageSectionTitle
 import com.example.desktop.ui.components.VerticalGap
 import com.example.desktop.ui.localizeDigits
 import com.example.desktop.ui.nova.NovaIslandPreview
+import com.example.desktop.ui.theme.colorSchemeFor
 import com.example.desktop.ui.tr
 import com.example.localization.AppLanguage
 import com.example.localization.StringKey
+import com.example.state.AppColorTheme
 import com.example.state.AppThemeMode
 import com.example.state.NumeralStyle
 import com.example.ui.theme.IslamicGoldAccent
@@ -484,9 +489,20 @@ private fun NovaSwitchRow(
 @Composable
 private fun AppearanceSettings(state: DesktopState) {
     val language = state.language
+    val systemDark = isSystemInDarkTheme()
+    val previewDark = when (state.snapshot.themeMode) {
+        AppThemeMode.DARK -> true
+        AppThemeMode.LIGHT, AppThemeMode.SEPIA -> false
+        AppThemeMode.SYSTEM -> systemDark
+    }
     SettingSection(
         title = tr(language, "سمة التطبيق", "App theme", "Thème de l'application"),
-        subtitle = tr(language, "الزمردي والذهبي هما هوية نور الأصلية", "Emerald and gold are Nour's original identity", "Émeraude et or : l'identité de Nour")
+        subtitle = tr(
+            language,
+            "اختر الوضع والسمة اللونية؛ الزمردي والذهبي هي هوية نور الأصلية",
+            "Choose the mode and color palette; emerald and gold are Nour's original identity",
+            "Choisissez le mode et la palette ; émeraude et or sont l'identité de Nour"
+        )
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ThemeChoice(
@@ -514,17 +530,27 @@ private fun AppearanceSettings(state: DesktopState) {
                 icon = Icons.Filled.AutoStories
             )
         }
-        VerticalGap(14)
-        Text(
+        VerticalGap(16)
+        PageSectionTitle(
+            tr(language, "السمة اللونية (5 سمات)", "Color palette (5 themes)", "Palette de couleurs (5 thèmes)"),
             tr(
                 language,
-                "الألوان: زمردي #0C5A37، ذهبي #B8860B، فيروزي، وورق سيبيًا دافئ للمصحف.",
-                "Palette: emerald #0C5A37, gold #B8860B, teal, and warm sepia paper for the reader.",
-                "Palette : émeraude #0C5A37, or #B8860B, turquoise et papier sépia."
-            ),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+                "اختر هوية الألوان المفضلة؛ تتكيّف تلقائياً مع الوضعين النهاري والليلي. وضع الورق يحتفظ بلوحته الدافئة.",
+                "Choose your preferred color identity; it adapts to Light and Dark modes. Sepia mode keeps its warm parchment palette.",
+                "Choisissez votre identité visuelle ; elle s'adapte aux modes Clair et Sombre. Le mode Sépia garde sa palette chaude."
+            )
         )
+        VerticalGap(8)
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            AppColorTheme.entries.forEach { colorTheme ->
+                ColorThemeChoice(
+                    state = state,
+                    colorTheme = colorTheme,
+                    previewDark = previewDark,
+                    language = language
+                )
+            }
+        }
         VerticalGap(14)
         PageSectionTitle(
             tr(language, "نوع الأرقام", "Numeral style", "Style des chiffres"),
@@ -1116,6 +1142,101 @@ private fun ThemeChoice(
             )
         }
     }
+}
+
+@Composable
+private fun ColorThemeChoice(
+    state: DesktopState,
+    colorTheme: AppColorTheme,
+    previewDark: Boolean,
+    language: AppLanguage
+) {
+    val selected = state.snapshot.colorTheme == colorTheme
+    val preview = colorSchemeFor(colorTheme, previewDark)
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+        border = BorderStroke(
+            width = if (selected) 1.5.dp else 0.75.dp,
+            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { state.setColorTheme(colorTheme) }
+    ) {
+        Row(
+            Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Row(
+                Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(preview.surfaceContainer)
+                    .border(1.dp, preview.outlineVariant, RoundedCornerShape(10.dp))
+                    .padding(horizontal = 7.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                Box(
+                    Modifier
+                        .size(18.dp)
+                        .clip(CircleShape)
+                        .background(preview.primary)
+                )
+                Box(
+                    Modifier
+                        .size(14.dp)
+                        .clip(CircleShape)
+                        .background(preview.secondary)
+                )
+            }
+            Text(
+                colorThemeLabel(colorTheme, language),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f)
+            )
+            if (selected) {
+                Icon(Icons.Filled.Check, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+            }
+        }
+    }
+}
+
+private fun colorThemeLabel(colorTheme: AppColorTheme, language: AppLanguage): String = when (colorTheme) {
+    AppColorTheme.EMERALD_GOLD -> tr(
+        language,
+        "الأخضر الزمردي والذهبي (الافتراضية)",
+        "Emerald & Gold (Default)",
+        "Émeraude & Or (Par défaut)"
+    )
+    AppColorTheme.ROYAL_NAVY -> tr(
+        language,
+        "الأزرق الغامق والعنبر",
+        "Royal Navy & Warm Amber",
+        "Bleu Marine & Ambre"
+    )
+    AppColorTheme.ROYAL_BURGUNDY -> tr(
+        language,
+        "العنابي الملكي والبرونز",
+        "Royal Burgundy & Bronze",
+        "Bordeaux Royal & Bronze"
+    )
+    AppColorTheme.DEEP_TEAL -> tr(
+        language,
+        "التركواز الداكن والطيني",
+        "Deep Teal & Terracotta",
+        "Turquoise Foncé & Terre Cuite"
+    )
+    AppColorTheme.OLIVE_SAND -> tr(
+        language,
+        "الزيتوني الكاكي والرملي",
+        "Olive Khaki & Warm Sand",
+        "Kaki Olive & Sable Chaud"
+    )
 }
 
 @Composable

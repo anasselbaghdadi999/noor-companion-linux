@@ -20,8 +20,9 @@ embedding a phone UI.
 - Complete Quran (114 surahs, 6,236 ayat) with a 604-page mushaf, verse and
   continuous reading modes, inline tafsir, English/French translations, search,
   bookmarks and hifz mode.
-- Arabic-Indic (٠١٢٣) or Western (0123) digits, light/dark/sepia themes, bundled
-  Amiri, Amiri Quran and Cairo fonts with full Quranic marks.
+- Arabic-Indic (٠١٢٣) or Western (0123) digits, light/dark/sepia modes and five
+  color palettes, bundled Amiri, Amiri Quran and Cairo fonts with full Quranic
+  marks.
 - Offline prayer times for built-in cities or manual coordinates, Hijri date,
   adhan notifications and a post-adhan grace countdown.
 - Azkar with counters, the Forty Hadith of an-Nawawi, the 99 Names of Allah,

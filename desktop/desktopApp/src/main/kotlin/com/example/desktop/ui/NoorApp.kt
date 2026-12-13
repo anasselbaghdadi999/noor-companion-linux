@@ -85,7 +85,8 @@ fun NoorApp(state: DesktopState) {
     NoorDesktopTheme(
         themeMode = state.snapshot.themeMode,
         isRtl = state.isRtl,
-        animationsEnabled = state.snapshot.animationsEnabled
+        animationsEnabled = state.snapshot.animationsEnabled,
+        colorTheme = state.snapshot.colorTheme
     ) {
         CompositionLocalProvider(
             LocalContextMenuRepresentation provides DefaultContextMenuRepresentation(

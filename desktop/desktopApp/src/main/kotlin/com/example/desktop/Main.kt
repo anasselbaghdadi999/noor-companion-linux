@@ -32,7 +32,7 @@ import kotlinx.coroutines.delay
 import javax.swing.JFrame
 
 /** Single source of truth for the application version. */
-internal const val APP_VERSION = "2.7.1"
+internal const val APP_VERSION = "2.8.1"
 
 fun main(args: Array<String>) {
     when {

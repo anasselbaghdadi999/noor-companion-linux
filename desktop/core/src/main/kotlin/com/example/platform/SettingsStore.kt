@@ -13,8 +13,8 @@ import java.nio.file.StandardOpenOption
 
 /**
  * JSON settings store with schema version, atomic replace and a `.bak` copy.
- * The 56-field snapshot intentionally matches the Android model, so prayer
- * calculation, khatmah, bookmarks and azkar progress survive the port.
+ * The snapshot intentionally matches the Android model, so prayer calculation,
+ * khatmah, bookmarks, azkar progress and appearance choices survive the port.
  */
 class SettingsStore(private val paths: XdgPaths = XdgPaths.default()) {
 
