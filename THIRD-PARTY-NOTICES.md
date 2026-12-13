@@ -19,8 +19,9 @@ surah, each row laid out as:
   (<https://tanzil.net/trans/>).
 - **French translation** — Muhammad Hamidullah, as distributed by Tanzil
   (<https://tanzil.net/trans/>).
-- **Arabic tafsir** — *Tafsir al-Sa'di* (*Taysir al-Karim al-Rahman*), bundled
-  as received with the Nour Android app.
+- **Arabic tafsir** — *Tafsir Al-Muyassar* (*Al-Muyassar fi Tafsir al-Qur'an
+  al-Karim*), prepared by the King Fahd Glorious Quran Printing Complex and
+  bundled as received with the Nour Android app.
 
 The Quran text is reproduced unchanged. Translations and tafsir are the work of
 their respective authors and are used for non-commercial devotional display.
