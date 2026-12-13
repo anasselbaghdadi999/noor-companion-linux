@@ -7,11 +7,14 @@ below. Each remains under its own licence; nothing here changes those terms.
 ## Quran data — `quran/s_*.json`
 
 `desktop/desktopApp/src/main/resources/quran/` contains 114 files, one per
-surah, each row laid out as:
+surah (`s_<surah>.json`), each row laid out as:
 
 ```
-[surah, ayah, arabic, english, french, tafsir]
+[ayah_id, ayah, arabic, english, french, tafsir]
 ```
+
+`ayah_id` is the verse's position in the whole Quran (1–6236), not the surah
+number; field 1 is the ayah number within that surah.
 
 - **Arabic text** — Uthmani orthography, in the tradition of the Tanzil project
   (<https://tanzil.net>), bundled as received with the Nour Android app.
