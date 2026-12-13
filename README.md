@@ -44,12 +44,16 @@ wrapper in the repository root.
 ## Desktop build and install
 
 Requirements: JDK 17+, `dpkg-deb` and `jlink`. The Gradle wrapper under
-`desktop/` is pinned to Gradle 8.10.2 and downloads it on first use.
+`desktop/` is pinned to Gradle 8.10.2 and downloads it on first use. The
+private runtime must target glibc 2.35 or older, so build the package with a
+portable JDK such as Eclipse Temurin; the script rejects a runtime that needs
+a newer glibc.
 
 ```sh
 cd desktop
 ./gradlew :desktopApp:stageApp        # compile and stage the app image
-./packaging/build-deb.sh              # build dist/nour-companion_<version>_amd64.deb
+JAVA_HOME=/path/to/portable-jdk ./packaging/build-deb.sh
+                                      # build dist/nour-companion_<version>_amd64.deb
 sudo apt install ./dist/nour-companion_<version>_amd64.deb
 ```
 

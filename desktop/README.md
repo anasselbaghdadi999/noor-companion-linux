@@ -31,10 +31,18 @@ Compose Multiplatform Desktop 1.7.3 and Kotlin 2.0.21.
 Requirements: JDK 17+, `dpkg-deb` and `jlink`. The Gradle wrapper is pinned to
 Gradle 8.10.2.
 
+The `.deb` bundles a private runtime produced by `jlink`. Build it with a JDK
+whose runtime libraries target glibc 2.35 or older; Eclipse Temurin is
+portable, while distribution JDKs on recent releases (for example Ubuntu
+24.04's OpenJDK) link against the host glibc and produce a package that will
+not start on Ubuntu 22.04. Point `JAVA_HOME` at a portable JDK; the packaging
+script aborts if the linked runtime needs a newer glibc.
+
 ```sh
 cd desktop
 ./gradlew :desktopApp:stageApp     # compile and stage the app image
-./packaging/build-deb.sh           # build dist/nour-companion_<version>_<arch>.deb
+JAVA_HOME=/path/to/portable-jdk ./packaging/build-deb.sh
+                                   # build dist/nour-companion_<version>_<arch>.deb
 ```
 
 Run from the staged image during development:
@@ -49,7 +57,7 @@ java -Dfile.encoding=UTF-8 \
 
 | Path | Contents |
 | --- | --- |
-| `/opt/nour-companion/runtime` | private Java 17 runtime (jlink) |
+| `/opt/nour-companion/runtime` | private Java runtime (jlink, JDK 17+) |
 | `/opt/nour-companion/app` | application jar, Compose/Skiko/JavaFX libraries, Quran data and fonts |
 | `/usr/bin/nour-companion` | launcher |
 | `/usr/share/applications/nour-companion.desktop` | desktop entry |

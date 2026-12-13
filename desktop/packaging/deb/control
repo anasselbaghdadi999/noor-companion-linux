@@ -5,7 +5,7 @@ Priority: optional
 Architecture: __ARCH__
 Maintainer: Nour Contributors <nour@localhost>
 Installed-Size: __INSTALLED_SIZE__
-Depends: libc6, libx11-6, libxext6, libxrender1, libxtst6, libxi6, libxrandr2, libxxf86vm1, libxcb1, libfreetype6, libfontconfig1, libgl1, libgtk-3-0 | libgtk-3-0t64
+Depends: libc6 (>= 2.35), libx11-6, libxext6, libxrender1, libxtst6, libxi6, libxrandr2, libxxf86vm1, libxcb1, libfreetype6, libfontconfig1, libgl1, libgtk-3-0 | libgtk-3-0t64
 Recommends: libnotify-bin, ffmpeg, gstreamer1.0-plugins-base, gstreamer1.0-plugins-good, gstreamer1.0-libav
 Description: Nour Companion — Quran, prayer times and daily worship
  A native Linux desktop companion for Muslims: the complete Quran with
