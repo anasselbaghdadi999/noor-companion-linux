@@ -43,6 +43,13 @@ wrapper in the repository root.
 
 ## Desktop build and install
 
+### Supported distributions
+
+The published package targets 64-bit x86 (amd64). It supports Debian 12
+(bookworm) and Ubuntu 22.04 LTS or newer, along with derivatives that provide
+glibc 2.35 or later, GTK 3 and the X11 libraries declared by the package.
+Older releases such as Ubuntu 20.04 LTS and Debian 11 are not supported.
+
 Requirements: JDK 17+, `dpkg-deb` and `jlink`. The Gradle wrapper under
 `desktop/` is pinned to Gradle 8.10.2 and downloads it on first use. The
 private runtime must target glibc 2.35 or older, so build the package with a
