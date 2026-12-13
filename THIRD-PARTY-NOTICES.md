@@ -31,9 +31,11 @@ their respective authors and are used for non-commercial devotional display.
 If you redistribute this data, keep these attributions and confirm the terms of
 each upstream source.
 
-## Fonts — `desktop/desktopApp/src/main/resources/fonts/`
+## Fonts
 
-Bundled unmodified and used only to render Arabic text.
+Desktop builds bundle these unmodified files under
+`desktop/desktopApp/src/main/resources/fonts/` and use them to render the
+interface and Quran text:
 
 - **Amiri** (Regular, Bold) and **Amiri Quran** — the Amiri Project, by Khaled
   Hosny and contributors, under the SIL Open Font License 1.1.
@@ -42,8 +44,11 @@ Bundled unmodified and used only to render Arabic text.
 
 SIL OFL 1.1 text and FAQ: <https://openfontlicense.org/>.
 
-The Android target ships the same fonts under `app/src/main/res/font/` and
-`app/src/main/assets/`.
+The Android target ships different files: `app/src/main/res/font/amiri.ttf` and
+`app/src/main/res/font/cairo.ttf`. Both are small Latin-only subsets of the
+Amiri and Cairo families (under 300 glyphs each) with no Arabic glyphs, so
+Arabic text on Android is drawn with the device's system font. There are no
+font files under `app/src/main/assets/`.
 
 ## Adhan audio — `desktop/desktopApp/src/main/resources/audio/`
 
