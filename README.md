@@ -28,7 +28,8 @@ embedding a phone UI.
   authentic ruqyah, a digital tasbih and a Quran khatmah planner.
 - Nova Island (desktop): an always-on-top capsule with a live clock, Hijri date,
   prayer countdown and six Linux-native tabs — Media (MPRIS), Radio, Downloads,
-  Prayer, Timer and System.
+  Prayer, Timer and System. It keeps running in the background after the main
+  window is closed.
 
 ## Android build
 

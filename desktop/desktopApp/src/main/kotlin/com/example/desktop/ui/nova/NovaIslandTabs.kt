@@ -1,10 +1,19 @@
 package com.example.desktop.ui.nova
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.StartOffset
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -69,8 +79,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -85,6 +93,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -92,7 +101,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -163,43 +174,44 @@ enum class IslandTab(val icon: ImageVector) {
 fun IslandTabBar(
     selected: IslandTab,
     language: AppLanguage,
-    gold: Color,
     muted: Color,
-    onSelect: (IslandTab) -> Unit
+    onSelect: (IslandTab) -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = Color.White.copy(alpha = 0.045f),
-        modifier = Modifier.fillMaxWidth().height(38.dp)
+    Row(
+        modifier
+            .clip(RoundedCornerShape(50))
+            .background(Color.Black.copy(alpha = 0.30f))
+            .border(0.5.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(50))
+            .padding(3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        Row(Modifier.fillMaxSize().padding(3.dp), verticalAlignment = Alignment.CenterVertically) {
-            IslandTab.entries.forEach { tab ->
-                val active = tab == selected
-                Row(
-                    Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (active) gold.copy(alpha = 0.18f) else Color.Transparent)
-                        .clickable { onSelect(tab) }
-                        .padding(horizontal = 4.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        tab.icon,
-                        null,
-                        Modifier.size(13.dp),
-                        tint = if (active) gold else muted.copy(alpha = 0.8f)
-                    )
+        IslandTab.entries.forEach { tab ->
+            val active = tab == selected
+            Row(
+                Modifier
+                    .height(26.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(if (active) Color.White.copy(alpha = 0.18f) else Color.Transparent)
+                    .clickable { onSelect(tab) }
+                    .padding(start = 8.dp, end = if (active) 10.dp else 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    tab.icon,
+                    tab.label(language),
+                    Modifier.size(14.dp),
+                    tint = if (active) Color.White else muted
+                )
+                if (active) {
                     Spacer(Modifier.width(5.dp))
                     Text(
                         tab.label(language),
-                        color = if (active) gold else muted,
-                        fontSize = 9.sp,
-                        fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        color = Color.White,
+                        fontSize = 11.sp, lineHeight = 14.1.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1
                     )
                 }
             }
@@ -238,21 +250,64 @@ private fun GoldSlider(
     modifier: Modifier = Modifier,
     gold: Color
 ) {
-    Slider(
-        value = value.coerceIn(0f, 1f),
-        onValueChange = onValueChange,
-        onValueChangeFinished = onValueChangeFinished,
-        enabled = enabled,
-        modifier = modifier.height(24.dp),
-        colors = SliderDefaults.colors(
-            thumbColor = gold,
-            activeTrackColor = gold,
-            inactiveTrackColor = Color.White.copy(alpha = 0.12f),
-            disabledThumbColor = gold.copy(alpha = 0.35f),
-            disabledActiveTrackColor = gold.copy(alpha = 0.25f),
-            disabledInactiveTrackColor = Color.White.copy(alpha = 0.06f)
-        )
-    )
+    var barWidth by remember { mutableStateOf(0) }
+    val fraction = value.coerceIn(0f, 1f)
+
+    Box(
+        modifier
+            .height(20.dp)
+            .onSizeChanged { barWidth = it.width }
+            .pointerInput(enabled, barWidth) {
+                if (!enabled || barWidth <= 0) return@pointerInput
+                fun update(x: Float) {
+                    onValueChange((x / barWidth).coerceIn(0f, 1f))
+                }
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    update(down.position.x)
+                    down.consume()
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                        if (!change.pressed) break
+                        update(change.position.x)
+                        change.consume()
+                    }
+                    onValueChangeFinished?.invoke()
+                }
+            }
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val cy = size.height / 2f
+            val trackHeight = 3.dp.toPx()
+            val thumbWidth = 3.dp.toPx()
+            val thumbHeight = 13.dp.toPx()
+            val usable = (size.width - thumbWidth).coerceAtLeast(1f)
+            val thumbX = thumbWidth / 2f + usable * fraction
+            val trackColor = if (enabled) Color.White.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.08f)
+
+            drawRoundRect(
+                color = trackColor,
+                topLeft = Offset(thumbWidth / 2f, cy - trackHeight / 2f),
+                size = Size(usable, trackHeight),
+                cornerRadius = CornerRadius(trackHeight / 2f)
+            )
+            if (fraction > 0f) {
+                drawRoundRect(
+                    color = if (enabled) gold.copy(alpha = 0.85f) else gold.copy(alpha = 0.30f),
+                    topLeft = Offset(thumbWidth / 2f, cy - trackHeight / 2f),
+                    size = Size(usable * fraction, trackHeight),
+                    cornerRadius = CornerRadius(trackHeight / 2f)
+                )
+            }
+            drawRoundRect(
+                color = if (enabled) gold else Color.White.copy(alpha = 0.22f),
+                topLeft = Offset(thumbX - thumbWidth / 2f, cy - thumbHeight / 2f),
+                size = Size(thumbWidth, thumbHeight),
+                cornerRadius = CornerRadius(thumbWidth / 2f)
+            )
+        }
+    }
 }
 
 @Composable
@@ -275,7 +330,7 @@ private fun TinyButton(
         ) {
             Icon(icon, null, Modifier.size(13.dp), tint = if (enabled) tint else tint.copy(alpha = 0.35f))
             Spacer(Modifier.width(5.dp))
-            Text(label, color = if (enabled) tint else tint.copy(alpha = 0.35f), fontSize = 9.sp, maxLines = 1)
+            Text(label, color = if (enabled) tint else tint.copy(alpha = 0.35f), fontSize = 9.sp, lineHeight = 11.5.sp, maxLines = 1)
         }
     }
 }
@@ -332,23 +387,35 @@ fun MediaIslandTab(
         if (duration > 0) duration else Long.MAX_VALUE
     )
 
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        Box(
-            Modifier
-                .width(212.dp)
-                .fillMaxHeight()
-        ) {
+    Row(
+        Modifier.fillMaxSize(),
+        horizontalArrangement = Arrangement.spacedBy(18.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        // Artwork with a soft radial glow behind it, like the original player.
+        Box(Modifier.size(120.dp)) {
             val shape = RoundedCornerShape(24.dp)
+            Canvas(Modifier.fillMaxSize()) {
+                val glowRadius = size.minDimension * 0.72f
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            Color(0xFF6B4EE6).copy(alpha = 0.42f),
+                            Color(0xFF2A6DB5).copy(alpha = 0.20f),
+                            Color.Transparent
+                        ),
+                        center = center + Offset(0f, size.height * 0.10f),
+                        radius = glowRadius
+                    ),
+                    radius = glowRadius,
+                    center = center + Offset(0f, size.height * 0.10f)
+                )
+            }
             Box(
-                Modifier
-                    .size(212.dp)
+                Modifier.size(120.dp)
                     .clip(shape)
-                    .background(
-                        Brush.linearGradient(
-                            listOf(Color(0xFF1E5B4A), Color(0xFF12352A), Color(0xFF302415))
-                        )
-                    )
-                    .border(1.dp, gold.copy(alpha = 0.25f), shape),
+                    .background(Color.White.copy(alpha = 0.08f))
+                    .border(0.5.dp, Color.White.copy(alpha = 0.16f), shape),
                 contentAlignment = Alignment.Center
             ) {
                 val art = NovaMedia.artwork
@@ -356,81 +423,55 @@ fun MediaIslandTab(
                     Image(
                         art,
                         contentDescription = null,
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxSize().clip(shape),
                         contentScale = ContentScale.Crop
                     )
                 } else {
                     Icon(
                         Icons.Filled.MusicNote,
                         null,
-                        Modifier.size(72.dp),
-                        tint = gold.copy(alpha = 0.55f)
+                        Modifier.size(40.dp),
+                        tint = ivory.copy(alpha = 0.5f)
                     )
                 }
             }
-            Column(Modifier.align(Alignment.BottomStart).padding(top = 220.dp)) {
-                Text(
-                    media.playerName.ifBlank { "MPRIS" },
-                    color = gold,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    tr(language, "مشغّل سطح المكتب • MPRIS", "Desktop player • MPRIS", "Lecteur du bureau • MPRIS"),
-                    color = muted,
-                    fontSize = 8.sp
-                )
-            }
         }
 
-        Column(Modifier.weight(1f).fillMaxHeight()) {
-            if (!media.available) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.MusicNote, null, Modifier.size(20.dp), tint = gold)
-                    Spacer(Modifier.width(8.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            tr(language, "لا يوجد شيء قيد التشغيل", "Nothing playing", "Rien en lecture"),
-                            color = ivory,
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            tr(
-                                language,
-                                "شغّل شيئاً في VLC أو Spotify أو يوتيوب عبر المتصفح وسيظهر هنا.",
-                                "Play something in VLC, Spotify or YouTube in your browser and it appears here.",
-                                "Lancez VLC, Spotify ou YouTube dans le navigateur : tout apparaît ici."
-                            ),
-                            color = muted,
-                            fontSize = 10.sp
-                        )
-                    }
-                    IconButton(onClick = { NovaMedia.refreshNow() }, modifier = Modifier.size(30.dp)) {
-                        Icon(Icons.Filled.Refresh, null, Modifier.size(15.dp), tint = muted)
-                    }
-                }
-                Spacer(Modifier.weight(1f))
-            }
-
+        Column(
+            Modifier.weight(1f).fillMaxHeight(),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.Start
+        ) {
+            // Title, artist, equaliser and pop-out button.
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        media.title.ifBlank { "—" },
+                        media.title.ifBlank {
+                            tr(language, "لا يوجد شيء قيد التشغيل", "Nothing playing", "Rien en lecture")
+                        },
                         color = ivory,
-                        fontSize = 23.sp,
-                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp, lineHeight = 20.5.sp,
+                        fontWeight = FontWeight.SemiBold,
                         fontFamily = CairoFontFamily,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         listOf(media.artist, media.album).filter { it.isNotBlank() }.joinToString(" · ")
-                            .ifBlank { tr(language, "فنان غير معروف", "Unknown artist", "Artiste inconnu") },
+                            .ifBlank {
+                                if (media.available) {
+                                    tr(language, "فنان غير معروف", "Unknown artist", "Artiste inconnu")
+                                } else {
+                                    tr(
+                                        language,
+                                        "شغّل شيئاً في VLC أو Spotify أو المتصفح",
+                                        "Play something in VLC, Spotify or your browser",
+                                        "Lancez VLC, Spotify ou votre navigateur"
+                                    )
+                                }
+                            },
                         color = muted,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp, lineHeight = 15.4.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -441,21 +482,27 @@ fun MediaIslandTab(
                 IconButton(
                     onClick = onMiniPlayer,
                     enabled = media.available,
-                    modifier = Modifier.size(30.dp)
+                    modifier = Modifier.size(26.dp)
                 ) {
                     Icon(
                         Icons.Filled.PictureInPictureAlt,
                         tr(language, "مشغّل مصغّر", "Mini player", "Mini lecteur"),
-                        Modifier.size(16.dp),
-                        tint = if (media.available) gold else muted.copy(alpha = 0.4f)
+                        Modifier.size(15.dp),
+                        tint = if (media.available) muted else muted.copy(alpha = 0.35f)
                     )
                 }
             }
 
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(4.dp))
+
+            // Seek row.
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(mediaTime(position), color = muted, fontSize = 9.sp)
-                Spacer(Modifier.width(7.dp))
+                Text(
+                    mediaTime(position),
+                    color = muted.copy(alpha = 0.85f),
+                    fontSize = 10.sp, lineHeight = 12.8.sp,
+                    modifier = Modifier.width(36.dp)
+                )
                 GoldSlider(
                     value = if (duration > 0) position.toFloat() / duration else 0f,
                     onValueChange = { if (duration > 0) seekDraft = it },
@@ -468,41 +515,54 @@ fun MediaIslandTab(
                     modifier = Modifier.weight(1f),
                     gold = gold
                 )
-                Spacer(Modifier.width(7.dp))
                 Text(
                     if (duration > 0) mediaTime(duration) else "--:--",
-                    color = muted,
-                    fontSize = 9.sp
+                    color = muted.copy(alpha = 0.85f),
+                    fontSize = 10.sp, lineHeight = 12.8.sp,
+                    textAlign = TextAlign.End,
+                    modifier = Modifier.width(38.dp)
                 )
             }
 
-            Spacer(Modifier.height(2.dp))
+            Spacer(Modifier.height(4.dp))
+
+            // Transport + volume, the row that defines the original layout.
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { NovaMedia.previous() }, modifier = Modifier.size(36.dp)) {
-                    Icon(Icons.Filled.SkipPrevious, tr(language, "السابق", "Previous", "Précédent"), Modifier.size(22.dp), tint = ivory)
+                    Icon(
+                        Icons.Filled.SkipPrevious,
+                        tr(language, "السابق", "Previous", "Précédent"),
+                        Modifier.size(20.dp),
+                        tint = ivory
+                    )
                 }
                 Surface(
-                    modifier = Modifier.size(46.dp).clickable { NovaMedia.playPause() },
+                    modifier = Modifier.size(42.dp).clickable { NovaMedia.playPause() },
                     shape = CircleShape,
-                    color = gold.copy(alpha = 0.2f)
+                    color = Color.White.copy(alpha = 0.14f)
                 ) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Icon(
                             if (media.playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                             tr(language, "تشغيل", "Play", "Lecture"),
-                            Modifier.size(26.dp),
-                            tint = gold
+                            Modifier.size(24.dp),
+                            tint = ivory
                         )
                     }
                 }
                 IconButton(onClick = { NovaMedia.next() }, modifier = Modifier.size(36.dp)) {
-                    Icon(Icons.Filled.SkipNext, tr(language, "التالي", "Next", "Suivant"), Modifier.size(22.dp), tint = ivory)
+                    Icon(
+                        Icons.Filled.SkipNext,
+                        tr(language, "التالي", "Next", "Suivant"),
+                        Modifier.size(20.dp),
+                        tint = ivory
+                    )
                 }
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.weight(1f))
                 IconButton(
                     onClick = { NovaMedia.toggleMute() },
                     enabled = media.available,
-                    modifier = Modifier.size(28.dp)
+                    modifier = Modifier.size(26.dp)
                 ) {
                     Icon(
                         if (media.muted || volumeDraft <= 0.001f) Icons.Filled.VolumeOff else Icons.Filled.VolumeUp,
@@ -516,40 +576,17 @@ fun MediaIslandTab(
                     onValueChange = { volumeDraft = it },
                     onValueChangeFinished = { NovaMedia.setVolume(volumeDraft) },
                     enabled = media.available,
-                    modifier = Modifier.widthIn(min = 90.dp).weight(0.7f),
+                    modifier = Modifier.width(96.dp),
                     gold = gold
                 )
                 Text(
                     localize("${(volumeDraft * 100).toInt()}%", language),
                     color = muted,
-                    fontSize = 9.sp,
-                    modifier = Modifier.width(34.dp),
+                    fontSize = 10.sp, lineHeight = 12.8.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.width(36.dp),
                     textAlign = TextAlign.End
                 )
-            }
-
-            Spacer(Modifier.weight(1f))
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = gold.copy(alpha = 0.07f),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.GraphicEq, null, Modifier.size(13.dp), tint = gold.copy(alpha = 0.8f))
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        tr(
-                            language,
-                            "يوتيوب مدعوم عبر MPRIS من المتصفح (Brave/Chrome/Firefox). المشغّل المصغّر يبقى فوق النوافذ.",
-                            "YouTube works through the browser's MPRIS (Brave/Chrome/Firefox). The mini player stays above other windows.",
-                            "YouTube fonctionne via MPRIS du navigateur (Brave/Chrome/Firefox). Le mini lecteur reste au-dessus des fenêtres."
-                        ),
-                        color = muted,
-                        fontSize = 8.sp,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
             }
         }
     }
@@ -557,18 +594,30 @@ fun MediaIslandTab(
 
 @Composable
 private fun MusicWaves(color: Color) {
+    val transition = rememberInfiniteTransition(label = "eq")
     Row(
-        Modifier.height(18.dp).padding(horizontal = 6.dp),
+        Modifier.height(18.dp).padding(horizontal = 4.dp),
         verticalAlignment = Alignment.Bottom,
-        horizontalArrangement = Arrangement.spacedBy(2.dp)
+        horizontalArrangement = Arrangement.spacedBy(3.dp)
     ) {
-        listOf(6, 12, 9, 16, 7).forEach { h ->
+        listOf(0, 220, 90, 320, 60).forEachIndexed { index, delay ->
+            val base = listOf(7, 14, 10, 17, 8)[index].dp
+            val height by transition.animateFloat(
+                initialValue = base.value * 0.45f,
+                targetValue = base.value.toFloat(),
+                animationSpec = infiniteRepeatable(
+                    animation = tween(durationMillis = 620 + index * 90, easing = LinearEasing),
+                    repeatMode = RepeatMode.Reverse,
+                    initialStartOffset = StartOffset(delay)
+                ),
+                label = "bar$index"
+            )
             Box(
                 Modifier
-                    .width(2.dp)
-                    .height(h.dp)
+                    .width(3.dp)
+                    .height(height.dp)
                     .clip(RoundedCornerShape(2.dp))
-                    .background(color.copy(alpha = 0.8f))
+                    .background(color.copy(alpha = 0.95f))
             )
         }
     }
@@ -613,222 +662,221 @@ fun RadioIslandTab(
     }
     val grouped = remember(filtered) { filtered.groupBy { it.group } }
 
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        GlassCard(
-            modifier = Modifier.width(292.dp).fillMaxHeight(),
-            borderColor = gold.copy(alpha = 0.22f)
+    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        // Now-playing card.
+        Column(
+            Modifier.width(170.dp).fillMaxHeight()
+                .clip(RoundedCornerShape(18.dp))
+                .background(Color.White.copy(alpha = 0.05f))
+                .border(0.5.dp, Color.White.copy(alpha = 0.09f), RoundedCornerShape(18.dp))
+                .padding(horizontal = 10.dp, vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Box(
-                    Modifier.size(118.dp).clip(CircleShape).background(
-                        Brush.radialGradient(
-                            listOf(gold.copy(alpha = 0.28f), gold.copy(alpha = 0.05f), Color.Transparent)
-                        )
+                    Modifier.size(44.dp).clip(CircleShape).background(
+                        Brush.radialGradient(listOf(gold.copy(alpha = 0.30f), Color.Transparent))
                     ),
                     contentAlignment = Alignment.Center
                 ) {
-                    Surface(shape = CircleShape, color = Color(0xFF0E2A22), modifier = Modifier.size(84.dp)) {
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Icon(Icons.Filled.Radio, null, Modifier.size(40.dp), tint = gold)
-                            if (radio.playing) {
-                                Box(
-                                    Modifier.align(Alignment.TopEnd).padding(8.dp).size(8.dp)
-                                        .clip(CircleShape).background(Color(0xFF4ADE80))
-                                )
-                            }
-                        }
+                    Icon(Icons.Filled.Radio, null, Modifier.size(22.dp), tint = gold)
+                    if (radio.playing) {
+                        Box(
+                            Modifier.align(Alignment.TopEnd).size(7.dp)
+                                .clip(CircleShape).background(Color(0xFF4ADE80))
+                        )
                     }
                 }
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    radio.stationName,
-                    color = ivory,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = CairoFontFamily,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(radio.group, color = gold.copy(alpha = 0.8f), fontSize = 9.sp)
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    radioPhaseLabel(radio.phase, radio.live, radio.reconnectAttempt, language),
-                    color = when (radio.phase) {
-                        NovaRadioPhase.PLAYING -> Color(0xFF5EEAD4)
-                        NovaRadioPhase.RECONNECTING, NovaRadioPhase.ERROR -> Color(0xFFFF9A8B)
-                        else -> muted
-                    },
-                    fontSize = 9.sp,
-                    maxLines = 1
-                )
-                Spacer(Modifier.weight(1f))
+                Spacer(Modifier.width(8.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        radio.stationName,
+                        color = ivory,
+                        fontSize = 11.sp, lineHeight = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = CairoFontFamily,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        radio.group.ifBlank { tr(language, "راديو القرآن", "Quran radio", "Radio du Coran") },
+                        color = gold.copy(alpha = 0.85f),
+                        fontSize = 8.sp, lineHeight = 10.2.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        radioPhaseLabel(radio.phase, radio.live, radio.reconnectAttempt, language),
+                        color = when (radio.phase) {
+                            NovaRadioPhase.PLAYING -> Color(0xFF5EEAD4)
+                            NovaRadioPhase.RECONNECTING, NovaRadioPhase.ERROR -> Color(0xFFFF9A8B)
+                            else -> muted
+                        },
+                        fontSize = 8.sp, lineHeight = 10.2.sp,
+                        maxLines = 1
+                    )
+                }
+            }
+
+            Spacer(Modifier.weight(1f))
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Surface(
-                    modifier = Modifier.size(56.dp).clickable { NovaRadio.toggle() },
+                    modifier = Modifier.size(34.dp).clickable { NovaRadio.toggle() },
                     shape = CircleShape,
-                    color = if (radio.playing) gold.copy(alpha = 0.2f) else gold.copy(alpha = 0.14f)
+                    color = Color.White.copy(alpha = 0.14f)
                 ) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Icon(
                             if (radio.playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                             null,
-                            Modifier.size(30.dp),
-                            tint = gold
+                            Modifier.size(20.dp),
+                            tint = ivory
                         )
                     }
                 }
-                Spacer(Modifier.height(8.dp))
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Icon(Icons.Filled.VolumeUp, null, Modifier.size(14.dp), tint = muted)
-                    Spacer(Modifier.width(4.dp))
-                    GoldSlider(
-                        value = volumeDraft,
-                        onValueChange = {
-                            volumeDraft = it
-                            NovaRadio.setVolume(it)
-                        },
-                        onValueChangeFinished = {
-                            NovaRadio.setVolume(volumeDraft)
-                            state.setNovaIslandRadioVolume((volumeDraft * 100).toInt())
-                        },
-                        modifier = Modifier.weight(1f),
-                        gold = gold
+                Spacer(Modifier.width(4.dp))
+                Icon(Icons.Filled.VolumeUp, null, Modifier.size(12.dp), tint = muted)
+                Spacer(Modifier.width(3.dp))
+                GoldSlider(
+                    value = volumeDraft,
+                    onValueChange = {
+                        volumeDraft = it
+                        NovaRadio.setVolume(it)
+                    },
+                    onValueChangeFinished = {
+                        NovaRadio.setVolume(volumeDraft)
+                        state.setNovaIslandRadioVolume((volumeDraft * 100).toInt())
+                    },
+                    modifier = Modifier.weight(1f),
+                    gold = gold
+                )
+            }
+
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    tr(language, "إيقاف عند الأذان", "Stop at adhan", "Arrêt à l'adhan"),
+                    color = muted,
+                    fontSize = 8.sp, lineHeight = 10.2.sp,
+                    modifier = Modifier.weight(1f)
+                )
+                Switch(
+                    checked = snapshot.novaIslandRadioPauseAtPrayer,
+                    onCheckedChange = { state.setNovaIslandRadioPauseAtPrayer(it) },
+                    modifier = Modifier.height(20.dp),
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = gold,
+                        checkedTrackColor = gold.copy(alpha = 0.3f),
+                        uncheckedThumbColor = muted,
+                        uncheckedTrackColor = Color.White.copy(alpha = 0.1f)
                     )
-                    Text(
-                        localize("${(volumeDraft * 100).toInt()}%", language),
-                        color = muted,
-                        fontSize = 9.sp,
-                        modifier = Modifier.width(34.dp),
-                        textAlign = TextAlign.End
-                    )
-                }
-                Row(
-                    Modifier.fillMaxWidth().padding(top = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        tr(language, "إيقاف عند الأذان", "Stop at adhan", "Arrêt à l'adhan"),
-                        color = muted,
-                        fontSize = 9.sp,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Switch(
-                        checked = snapshot.novaIslandRadioPauseAtPrayer,
-                        onCheckedChange = { state.setNovaIslandRadioPauseAtPrayer(it) },
-                        modifier = Modifier.height(24.dp),
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = gold,
-                            checkedTrackColor = gold.copy(alpha = 0.3f),
-                            uncheckedThumbColor = muted,
-                            uncheckedTrackColor = Color.White.copy(alpha = 0.1f)
-                        )
-                    )
-                }
+                )
             }
         }
 
-        GlassCard(
-            modifier = Modifier.weight(1f).fillMaxHeight(),
-            borderColor = Color(0xFF5EEAD4).copy(alpha = 0.16f)
+        // Station list with search.
+        Column(
+            Modifier.weight(1f).fillMaxHeight()
+                .clip(RoundedCornerShape(18.dp))
+                .background(Color.White.copy(alpha = 0.04f))
+                .border(0.5.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(18.dp))
+                .padding(horizontal = 10.dp, vertical = 7.dp)
         ) {
-            Column(Modifier.fillMaxSize()) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        tr(language, "محطات القرآن", "Quran stations", "Stations du Coran"),
-                        color = Color(0xFF5EEAD4),
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Text(
-                        localize("${filtered.size}", language),
-                        color = muted,
-                        fontSize = 9.sp
-                    )
-                }
-                Spacer(Modifier.height(6.dp))
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = Color.Black.copy(alpha = 0.2f),
-                    modifier = Modifier.fillMaxWidth().height(30.dp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    tr(language, "محطات القرآن", "Quran stations", "Stations du Coran"),
+                    color = Color(0xFF5EEAD4),
+                    fontSize = 10.sp, lineHeight = 12.8.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(localize("${filtered.size}", language), color = muted, fontSize = 8.sp, lineHeight = 10.2.sp)
+            }
+            Spacer(Modifier.height(4.dp))
+            Surface(
+                shape = RoundedCornerShape(9.dp),
+                color = Color.Black.copy(alpha = 0.22f),
+                modifier = Modifier.fillMaxWidth().height(26.dp)
+            ) {
+                Row(
+                    Modifier.fillMaxSize().padding(horizontal = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(Modifier.fillMaxSize().padding(horizontal = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.Search, null, Modifier.size(13.dp), tint = muted)
-                        Spacer(Modifier.width(6.dp))
-                        Box(Modifier.weight(1f)) {
-                            if (search.isBlank()) {
-                                Text(
-                                    tr(language, "ابحث عن قارئ أو إذاعة", "Search reciters or stations", "Rechercher un récitateur"),
-                                    color = muted.copy(alpha = 0.7f),
-                                    fontSize = 9.sp
-                                )
-                            }
-                            BasicTextField(
-                                value = search,
-                                onValueChange = { search = it },
-                                textStyle = MaterialTheme.typography.bodySmall.copy(color = ivory, fontSize = 10.sp),
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth()
+                    Icon(Icons.Filled.Search, null, Modifier.size(12.dp), tint = muted)
+                    Spacer(Modifier.width(5.dp))
+                    Box(Modifier.weight(1f)) {
+                        if (search.isBlank()) {
+                            Text(
+                                tr(language, "ابحث عن قارئ أو إذاعة", "Search reciters or stations", "Rechercher"),
+                                color = muted.copy(alpha = 0.7f),
+                                fontSize = 9.sp, lineHeight = 11.5.sp
                             )
                         }
-                        if (search.isNotBlank()) {
-                            Icon(
-                                Icons.Filled.Close,
-                                null,
-                                Modifier.size(13.dp).clickable { search = "" },
-                                tint = muted
-                            )
-                        }
+                        BasicTextField(
+                            value = search,
+                            onValueChange = { search = it },
+                            textStyle = MaterialTheme.typography.bodySmall.copy(color = ivory, fontSize = 9.sp, lineHeight = 11.5.sp),
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    if (search.isNotBlank()) {
+                        Icon(
+                            Icons.Filled.Close,
+                            null,
+                            Modifier.size(12.dp).clickable { search = "" },
+                            tint = muted
+                        )
                     }
                 }
-                Spacer(Modifier.height(6.dp))
-                LazyColumn(Modifier.fillMaxSize()) {
-                    grouped.forEach { (group, stations) ->
-                        item(key = "g-$group") {
-                            Text(
-                                group,
-                                color = gold.copy(alpha = 0.8f),
-                                fontSize = 8.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.padding(top = 5.dp, bottom = 3.dp, start = 2.dp)
-                            )
-                        }
-                        items(stations, key = { it.id }) { station ->
-                            val selected = station.id == radio.stationId
-                            Row(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(9.dp))
-                                    .background(if (selected) gold.copy(alpha = 0.13f) else Color.Transparent)
-                                    .clickable {
-                                        state.setNovaIslandRadioStation(station.id)
-                                        NovaRadio.openStation(station.id)
-                                    }
-                                    .padding(horizontal = 7.dp, vertical = 5.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    if (selected && radio.playing) Icons.Filled.GraphicEq else Icons.Filled.PlayArrow,
-                                    null,
-                                    Modifier.size(12.dp),
-                                    tint = if (selected) gold else muted.copy(alpha = 0.6f)
-                                )
-                                Spacer(Modifier.width(7.dp))
-                                Text(
-                                    station.name,
-                                    color = if (selected) gold else ivory.copy(alpha = 0.9f),
-                                    fontSize = 10.sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                if (!station.live) {
-                                    Text(
-                                        tr(language, "تلاوة", "Surah", "Sourate"),
-                                        color = muted.copy(alpha = 0.6f),
-                                        fontSize = 7.sp
-                                    )
+            }
+            Spacer(Modifier.height(3.dp))
+            LazyColumn(Modifier.fillMaxSize()) {
+                grouped.forEach { (group, stations) ->
+                    item(key = "g-$group") {
+                        Text(
+                            group,
+                            color = gold.copy(alpha = 0.8f),
+                            fontSize = 7.sp, lineHeight = 9.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(top = 3.dp, bottom = 1.dp, start = 2.dp)
+                        )
+                    }
+                    items(stations, key = { it.id }) { station ->
+                        val selected = station.id == radio.stationId
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(7.dp))
+                                .background(if (selected) gold.copy(alpha = 0.13f) else Color.Transparent)
+                                .clickable {
+                                    state.setNovaIslandRadioStation(station.id)
+                                    NovaRadio.openStation(station.id)
                                 }
+                                .padding(horizontal = 6.dp, vertical = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                if (selected && radio.playing) Icons.Filled.GraphicEq else Icons.Filled.PlayArrow,
+                                null,
+                                Modifier.size(11.dp),
+                                tint = if (selected) gold else muted.copy(alpha = 0.6f)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                station.name,
+                                color = if (selected) gold else ivory.copy(alpha = 0.9f),
+                                fontSize = 9.sp, lineHeight = 11.5.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                            if (!station.live) {
+                                Text(
+                                    tr(language, "تلاوة", "Surah", "Sourate"),
+                                    color = muted.copy(alpha = 0.6f),
+                                    fontSize = 7.sp, lineHeight = 9.sp
+                                )
                             }
                         }
                     }
@@ -876,177 +924,196 @@ fun DownloadsIslandTab(
     val overall = NovaDownloads.overallProgress
     var urlDraft by remember { mutableStateOf("") }
 
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
         Row(
-            Modifier.fillMaxWidth().height(126.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            Modifier.fillMaxWidth().height(64.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            GlassCard(Modifier.width(238.dp).fillMaxHeight(), gold.copy(alpha = 0.22f)) {
-                Row(
-                    Modifier.fillMaxSize(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Box(Modifier.size(88.dp), contentAlignment = Alignment.Center) {
-                        DownloadRing(overall, active > 0, gold)
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                localize("$active", language),
+            // Summary card.
+            Row(
+                Modifier.width(216.dp).fillMaxHeight()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color.White.copy(alpha = 0.05f))
+                    .border(0.5.dp, Color.White.copy(alpha = 0.09f), RoundedCornerShape(16.dp))
+                    .padding(horizontal = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+                    val ringStroke = 5.dp
+                    Canvas(Modifier.fillMaxSize()) {
+                        val stroke = ringStroke.toPx()
+                        val inset = stroke / 2f
+                        val arcSize = Size(size.width - stroke, size.height - stroke)
+                        drawArc(
+                            color = Color.White.copy(alpha = 0.10f),
+                            startAngle = 0f,
+                            sweepAngle = 360f,
+                            useCenter = false,
+                            topLeft = Offset(inset, inset),
+                            size = arcSize,
+                            style = Stroke(stroke, cap = StrokeCap.Round)
+                        )
+                        if (overall != null) {
+                            drawArc(
                                 color = gold,
-                                fontSize = 20.sp,
-                                fontWeight = FontWeight.Bold
+                                startAngle = -90f,
+                                sweepAngle = 360f * overall.coerceIn(0f, 1f),
+                                useCenter = false,
+                                topLeft = Offset(inset, inset),
+                                size = arcSize,
+                                style = Stroke(stroke, cap = StrokeCap.Round)
                             )
-                            Text(
-                                tr(language, "نشط", "active", "actif"),
-                                color = muted,
-                                fontSize = 8.sp
+                        } else if (active > 0) {
+                            drawArc(
+                                color = gold.copy(alpha = 0.6f),
+                                startAngle = -90f,
+                                sweepAngle = 96f,
+                                useCenter = false,
+                                topLeft = Offset(inset, inset),
+                                size = arcSize,
+                                style = Stroke(stroke, cap = StrokeCap.Round)
                             )
                         }
                     }
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            tr(language, "التنزيلات", "Downloads", "Téléchargements"),
-                            color = ivory,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            novaSpeed(NovaDownloads.totalSpeed).ifBlank {
-                                tr(language, "لا يوجد تنزيل", "idle", "inactif")
-                            },
-                            color = Color(0xFF5EEAD4),
-                            fontSize = 10.sp,
-                            maxLines = 1
-                        )
+                    Text(
+                        localize("$active", language),
+                        color = gold,
+                        fontSize = 13.sp, lineHeight = 16.6.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Spacer(Modifier.width(9.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        tr(language, "التنزيلات", "Downloads", "Téléchargements"),
+                        color = ivory,
+                        fontSize = 12.sp, lineHeight = 15.4.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        novaSpeed(NovaDownloads.totalSpeed).ifBlank {
+                            tr(language, "لا يوجد تنزيل", "idle", "inactif")
+                        },
+                        color = Color(0xFF5EEAD4),
+                        fontSize = 9.sp, lineHeight = 11.5.sp,
+                        maxLines = 1
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             NovaDownloads.folder.fileName?.toString() ?: "Downloads",
                             color = muted,
-                            fontSize = 8.sp,
+                            fontSize = 8.sp, lineHeight = 10.2.sp,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
                         )
-                        Spacer(Modifier.height(6.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            TinyButton(
-                                Icons.Filled.FolderOpen,
-                                tr(language, "المجلد", "Folder", "Dossier"),
-                                tint = gold
-                            ) { NovaDownloads.openFolder() }
-                            TinyButton(
-                                Icons.Filled.Delete,
-                                tr(language, "مسح", "Clear", "Effacer"),
-                                tint = muted
-                            ) { NovaDownloads.dismissCompleted() }
-                        }
+                        Icon(
+                            Icons.Filled.FolderOpen,
+                            tr(language, "المجلد", "Folder", "Dossier"),
+                            Modifier.size(13.dp).clickable { NovaDownloads.openFolder() },
+                            tint = muted
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Icon(
+                            Icons.Filled.Delete,
+                            tr(language, "مسح", "Clear", "Effacer"),
+                            Modifier.size(13.dp).clickable { NovaDownloads.dismissCompleted() },
+                            tint = muted
+                        )
                     }
                 }
             }
 
-            GlassCard(
-                Modifier.weight(1f).fillMaxHeight(),
-                Color(0xFF5EEAD4).copy(alpha = 0.16f)
+            // Add link card.
+            Column(
+                Modifier.weight(1f).fillMaxHeight()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color.White.copy(alpha = 0.04f))
+                    .border(0.5.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(16.dp))
+                    .padding(horizontal = 10.dp, vertical = 7.dp),
+                verticalArrangement = Arrangement.Center
             ) {
-                Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
-                    Text(
-                        tr(language, "إضافة رابط تنزيل", "Add a download link", "Ajouter un lien"),
-                        color = Color(0xFF5EEAD4),
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Spacer(Modifier.height(7.dp))
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                Text(
+                    tr(language, "إضافة رابط تنزيل", "Add a download link", "Ajouter un lien"),
+                    color = Color(0xFF5EEAD4),
+                    fontSize = 9.sp, lineHeight = 11.5.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Spacer(Modifier.height(4.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(9.dp),
+                        color = Color.Black.copy(alpha = 0.22f),
+                        modifier = Modifier.weight(1f).height(28.dp)
                     ) {
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = Color.Black.copy(alpha = 0.22f),
-                            modifier = Modifier.weight(1f).height(30.dp)
+                        Box(
+                            Modifier.fillMaxSize().padding(horizontal = 8.dp),
+                            contentAlignment = Alignment.CenterStart
                         ) {
-                            Box(
-                                Modifier.fillMaxSize().padding(horizontal = 9.dp),
-                                contentAlignment = Alignment.CenterStart
-                            ) {
-                                if (urlDraft.isBlank()) {
-                                    Text(
-                                        "https://…",
-                                        color = muted.copy(alpha = 0.6f),
-                                        fontSize = 9.sp
-                                    )
-                                }
-                                BasicTextField(
-                                    value = urlDraft,
-                                    onValueChange = { urlDraft = it },
-                                    textStyle = MaterialTheme.typography.bodySmall.copy(
-                                        color = ivory,
-                                        fontSize = 10.sp
-                                    ),
-                                    singleLine = true,
-                                    modifier = Modifier.fillMaxWidth()
-                                )
+                            if (urlDraft.isBlank()) {
+                                Text("https://…", color = muted.copy(alpha = 0.6f), fontSize = 9.sp, lineHeight = 11.5.sp)
                             }
-                        }
-                        Surface(
-                            modifier = Modifier.height(30.dp).clickable {
-                                if (NovaDownloads.download(urlDraft)) urlDraft = ""
-                            },
-                            shape = RoundedCornerShape(10.dp),
-                            color = gold.copy(alpha = 0.18f)
-                        ) {
-                            Row(
-                                Modifier.padding(horizontal = 10.dp).fillMaxHeight(),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(Icons.Filled.Download, null, Modifier.size(14.dp), tint = gold)
-                                Spacer(Modifier.width(5.dp))
-                                Text(
-                                    tr(language, "تنزيل", "Get", "Obtenir"),
-                                    color = gold,
-                                    fontSize = 9.sp,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            }
+                            BasicTextField(
+                                value = urlDraft,
+                                onValueChange = { urlDraft = it },
+                                textStyle = MaterialTheme.typography.bodySmall.copy(color = ivory, fontSize = 9.sp, lineHeight = 11.5.sp),
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
                         }
                     }
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        tr(
-                            language,
-                            "يراقب مجلد التنزيلات (.crdownload و.part). الإيقاف والاستكمال للروابط التي يبدأها نور، لأن ملف المتصفح الجزئي لا يقبل الاستئناف من برنامج آخر.",
-                            "Watches the XDG download folder (.crdownload/.part). Pause/resume works for links Nour starts; a browser partial file cannot be resumed by another app.",
-                            "Surveille le dossier XDG. Pause/reprise pour les liens lancés par Nour ; un fichier partiel du navigateur ne peut pas être repris ailleurs."
-                        ),
-                        color = muted,
-                        fontSize = 7.sp,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Surface(
+                        modifier = Modifier.height(28.dp).clickable {
+                            if (NovaDownloads.download(urlDraft)) urlDraft = ""
+                        },
+                        shape = RoundedCornerShape(9.dp),
+                        color = gold.copy(alpha = 0.18f)
+                    ) {
+                        Row(
+                            Modifier.padding(horizontal = 9.dp).fillMaxHeight(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Filled.Download, null, Modifier.size(13.dp), tint = gold)
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                tr(language, "تنزيل", "Get", "Obtenir"),
+                                color = gold,
+                                fontSize = 9.sp, lineHeight = 11.5.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
                 }
             }
         }
 
-        GlassCard(Modifier.fillMaxWidth().weight(1f), Color.White.copy(alpha = 0.08f)) {
+        // Downloads list.
+        Column(
+            Modifier.fillMaxWidth().weight(1f)
+                .clip(RoundedCornerShape(16.dp))
+                .background(Color.White.copy(alpha = 0.04f))
+                .border(0.5.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(16.dp))
+                .padding(horizontal = 8.dp, vertical = 6.dp)
+        ) {
             if (items.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(
-                            Icons.Filled.Download,
-                            null,
-                            Modifier.size(32.dp),
-                            tint = gold.copy(alpha = 0.5f)
-                        )
-                        Spacer(Modifier.height(8.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.Download, null, Modifier.size(16.dp), tint = gold.copy(alpha = 0.5f))
+                        Spacer(Modifier.width(7.dp))
                         Text(
                             tr(language, "لا توجد تنزيلات بعد", "No downloads yet", "Aucun téléchargement"),
                             color = muted,
-                            fontSize = 11.sp
+                            fontSize = 10.sp, lineHeight = 12.8.sp
                         )
                     }
                 }
             } else {
                 LazyColumn(
                     Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     items(items, key = { it.id }) { item ->
                         DownloadRow(item, language, gold, ivory, muted)
@@ -1145,7 +1212,7 @@ private fun DownloadRow(
                 Text(
                     item.name,
                     color = ivory,
-                    fontSize = 10.sp,
+                    fontSize = 10.sp, lineHeight = 12.8.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
@@ -1154,7 +1221,7 @@ private fun DownloadRow(
                     Text(
                         tr(language, "نور", "Nour", "Nour"),
                         color = gold.copy(alpha = 0.7f),
-                        fontSize = 7.sp
+                        fontSize = 7.sp, lineHeight = 9.sp
                     )
                 }
             }
@@ -1181,7 +1248,7 @@ private fun DownloadRow(
                 Text(
                     meta,
                     color = if (item.status == NovaDownloadStatus.ERROR) statusColor else muted,
-                    fontSize = 8.sp,
+                    fontSize = 8.sp, lineHeight = 10.2.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
@@ -1189,7 +1256,7 @@ private fun DownloadRow(
                 val speed = novaSpeed(item.speed)
                 if (speed.isNotBlank()) {
                     Spacer(Modifier.width(6.dp))
-                    Text(speed, color = statusColor, fontSize = 8.sp)
+                    Text(speed, color = statusColor, fontSize = 8.sp, lineHeight = 10.2.sp)
                 }
             }
         }
@@ -1304,143 +1371,111 @@ fun PrayerIslandTab(
     val ramadanRemaining = if (beforeIftar) iftarIn else imsakIn
     val radioPlaying = NovaRadio.state.playing
 
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        GlassCard(Modifier.width(300.dp).fillMaxHeight(), gold.copy(alpha = 0.22f)) {
-            Column(Modifier.fillMaxSize()) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.NightsStay, null, Modifier.size(14.dp), tint = accent)
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        if (recentAdhan) {
-                            tr(language, "أُذّن قبل قليل", "Adhan called", "Adhan récent")
-                        } else {
-                            tr(language, "الصلاة القادمة", "Next prayer", "Prochaine prière")
-                        },
-                        color = accent,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Text(prayerTime, color = muted, fontSize = 10.sp)
-                }
+    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Next prayer.
+        Column(
+            Modifier.weight(1.15f).fillMaxHeight()
+                .clip(RoundedCornerShape(16.dp))
+                .background(Color.White.copy(alpha = 0.05f))
+                .border(0.5.dp, Color.White.copy(alpha = 0.09f), RoundedCornerShape(16.dp))
+                .padding(horizontal = 10.dp, vertical = 8.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.NightsStay, null, Modifier.size(11.dp), tint = accent)
+                Spacer(Modifier.width(5.dp))
+                Text(
+                    if (recentAdhan) {
+                        tr(language, "أُذّن قبل قليل", "Adhan called", "Adhan récent")
+                    } else {
+                        tr(language, "الصلاة القادمة", "Next prayer", "Prochaine prière")
+                    },
+                    color = accent,
+                    fontSize = 9.sp, lineHeight = 11.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(prayerTime, color = muted, fontSize = 9.sp, lineHeight = 11.5.sp)
+            }
+            Spacer(Modifier.height(3.dp))
+            Text(
+                prayerName,
+                color = ivory,
+                fontSize = 18.sp, lineHeight = 23.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = CairoFontFamily
+            )
+            Text(
+                countdown,
+                color = accent,
+                fontSize = 21.sp, lineHeight = 26.9.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = CairoFontFamily,
+                letterSpacing = 0.6.sp
+            )
+            Text(
+                prayerStatusLabel,
+                color = if (recentAdhan) RecentAdhanRed else muted,
+                fontSize = 8.sp, lineHeight = 10.2.sp,
+                fontWeight = if (recentAdhan) FontWeight.Bold else FontWeight.Normal
+            )
+            Spacer(Modifier.height(4.dp))
+            LinearProgressIndicator(
+                progress = { progress.coerceIn(0f, 1f) },
+                modifier = Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)),
+                color = accent,
+                trackColor = Color.White.copy(alpha = 0.08f)
+            )
+            Spacer(Modifier.height(5.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.WbTwilight, null, Modifier.size(10.dp), tint = muted)
+                Spacer(Modifier.width(4.dp))
+                Text(
+                    schedule?.cityName?.takeIf { it.isNotBlank() }
+                        ?: snapshot.userCityName.takeIf { it.isNotBlank() }
+                        ?: tr(language, "موقعك", "Your location", "Votre position"),
+                    color = muted,
+                    fontSize = 8.sp, lineHeight = 10.2.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    state.t(method.nameKey),
+                    color = muted,
+                    fontSize = 7.sp,
+                    lineHeight = 9.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(max = 72.dp)
+                )
+            }
+            if (ramadan) {
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    prayerName,
-                    color = ivory,
-                    fontSize = 27.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = CairoFontFamily
+                    (if (beforeIftar) tr(language, "الإفطار بعد ", "Iftar in ", "Iftar dans ")
+                    else tr(language, "الإمساك بعد ", "Imsak in ", "Imsak dans ")) +
+                        formatClock(ramadanRemaining, language),
+                    color = gold,
+                    fontSize = 9.sp, lineHeight = 11.5.sp,
+                    fontWeight = FontWeight.SemiBold
                 )
-                Text(
-                    countdown,
-                    color = accent,
-                    fontSize = 30.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = CairoFontFamily,
-                    letterSpacing = 0.8.sp
-                )
-                Text(
-                    prayerStatusLabel,
-                    color = if (recentAdhan) RecentAdhanRed else muted,
-                    fontSize = 9.sp,
-                    fontWeight = if (recentAdhan) FontWeight.Bold else FontWeight.Normal
-                )
-                Spacer(Modifier.height(6.dp))
-                LinearProgressIndicator(
-                    progress = { progress.coerceIn(0f, 1f) },
-                    modifier = Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)),
-                    color = accent,
-                    trackColor = Color.White.copy(alpha = 0.08f)
-                )
-                Spacer(Modifier.height(8.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.WbTwilight, null, Modifier.size(12.dp), tint = muted)
-                    Spacer(Modifier.width(5.dp))
-                    Text(
-                        schedule?.cityName?.takeIf { it.isNotBlank() }
-                            ?: snapshot.userCityName.takeIf { it.isNotBlank() }
-                            ?: tr(language, "موقعك", "Your location", "Votre position"),
-                        color = muted,
-                        fontSize = 9.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Text(
-                        state.t(method.nameKey),
-                        color = muted,
-                        fontSize = 8.sp,
-                        maxLines = 1
-                    )
-                }
-                if (!hijri?.formattedHijri(language).isNullOrBlank()) {
-                    Text(
-                        hijri.formattedHijri(language),
-                        color = ivory.copy(alpha = 0.75f),
-                        fontSize = 10.sp,
-                        modifier = Modifier.padding(top = 3.dp)
-                    )
-                }
-
-                Spacer(Modifier.weight(1f))
-
-                if (ramadan) {
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = gold.copy(alpha = 0.09f),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(Modifier.padding(horizontal = 10.dp, vertical = 7.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    if (beforeIftar) Icons.Filled.WbSunny else Icons.Filled.NightsStay,
-                                    null,
-                                    Modifier.size(13.dp),
-                                    tint = gold
-                                )
-                                Spacer(Modifier.width(6.dp))
-                                Text(
-                                    if (beforeIftar) {
-                                        tr(language, "الإفطار بعد", "Iftar in", "Iftar dans")
-                                    } else {
-                                        tr(language, "الإمساك بعد", "Imsak in", "Imsak dans")
-                                    },
-                                    color = gold,
-                                    fontSize = 9.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Text(
-                                    formatClock(ramadanRemaining, language),
-                                    color = ivory,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    fontFamily = CairoFontFamily
-                                )
-                            }
-                            Text(
-                                tr(language, "رمضان مبارك", "Ramadan Mubarak", "Ramadan Mubarak"),
-                                color = muted,
-                                fontSize = 8.sp
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(7.dp))
-                }
-
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    TinyButton(
-                        if (snapshot.novaIslandPrayerAlertsEnabled) Icons.Filled.NotificationsActive else Icons.Filled.NotificationsOff,
+            }
+            Spacer(Modifier.weight(1f))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                IconButton(
+                    onClick = { state.setNovaIslandPrayerAlertsEnabled(!snapshot.novaIslandPrayerAlertsEnabled) },
+                    modifier = Modifier.size(22.dp)
+                ) {
+                    Icon(
+                        if (snapshot.novaIslandPrayerAlertsEnabled) Icons.Filled.NotificationsActive
+                        else Icons.Filled.NotificationsOff,
                         tr(language, "التنبيهات", "Alerts", "Alertes"),
+                        Modifier.size(13.dp),
                         tint = if (snapshot.novaIslandPrayerAlertsEnabled) gold else muted
-                    ) {
-                        state.setNovaIslandPrayerAlertsEnabled(!snapshot.novaIslandPrayerAlertsEnabled)
-                    }
-                    TinyButton(
-                        if (radioPlaying) Icons.Filled.Pause else Icons.Filled.Radio,
-                        tr(language, "الإذاعة", "Radio", "Radio"),
-                        tint = if (radioPlaying) Color(0xFF5EEAD4) else gold
-                    ) {
+                    )
+                }
+                IconButton(
+                    onClick = {
                         if (radioPlaying) {
                             NovaRadio.stop()
                         } else {
@@ -1451,129 +1486,202 @@ fun PrayerIslandTab(
                             )
                             NovaRadio.play()
                         }
-                    }
-                    Spacer(Modifier.weight(1f))
-                    TextButton(onClick = onOpenFull) {
-                        Text(
-                            tr(language, "التفاصيل", "Details", "Détails"),
-                            color = muted,
-                            fontSize = 8.sp
-                        )
-                        Icon(Icons.Filled.ArrowForward, null, Modifier.size(12.dp), tint = muted)
-                    }
+                    },
+                    modifier = Modifier.size(22.dp)
+                ) {
+                    Icon(
+                        if (radioPlaying) Icons.Filled.Pause else Icons.Filled.Radio,
+                        tr(language, "الإذاعة", "Radio", "Radio"),
+                        Modifier.size(13.dp),
+                        tint = if (radioPlaying) Color(0xFF5EEAD4) else gold
+                    )
                 }
+                Spacer(Modifier.weight(1f))
+                Text(
+                    tr(language, "التفاصيل", "Details", "Détails"),
+                    color = muted,
+                    fontSize = 8.sp, lineHeight = 10.2.sp,
+                    modifier = Modifier.clickable { onOpenFull() }
+                )
+                Icon(Icons.Filled.ArrowForward, null, Modifier.size(10.dp), tint = muted)
             }
         }
 
-        GlassCard(Modifier.weight(1f).fillMaxHeight(), Color(0xFF5EEAD4).copy(alpha = 0.16f)) {
-            Column(Modifier.fillMaxSize()) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+        // Today's times.
+        Column(
+            Modifier.weight(0.9f).fillMaxHeight()
+                .clip(RoundedCornerShape(16.dp))
+                .background(Color.White.copy(alpha = 0.04f))
+                .border(0.5.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(16.dp))
+                .padding(horizontal = 8.dp, vertical = 6.dp)
+        ) {
+            Text(
+                tr(language, "مواقيت اليوم", "Today's times", "Horaires du jour"),
+                color = Color(0xFF5EEAD4),
+                fontSize = 9.sp, lineHeight = 11.5.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+            Spacer(Modifier.height(2.dp))
+            rows.forEach { row ->
+                val isNext = next?.prayer?.id == row.id
+                Row(
+                    Modifier.fillMaxWidth()
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(if (isNext) gold.copy(alpha = 0.14f) else Color.Transparent)
+                        .padding(horizontal = 5.dp, vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Text(
-                        tr(language, "مواقيت اليوم", "Today's times", "Horaires du jour"),
-                        color = Color(0xFF5EEAD4),
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
+                        row.name,
+                        color = if (isNext) gold else ivory.copy(alpha = 0.86f),
+                        fontSize = 9.sp, lineHeight = 11.5.sp,
+                        fontWeight = if (isNext) FontWeight.Bold else FontWeight.Normal,
                         modifier = Modifier.weight(1f)
                     )
                     Text(
-                        hijri?.formattedHijri(language) ?: "",
-                        color = muted,
-                        fontSize = 8.sp,
-                        maxLines = 1
+                        row.time,
+                        color = if (isNext) ivory else muted,
+                        fontSize = 9.sp, lineHeight = 11.5.sp,
+                        fontWeight = if (isNext) FontWeight.SemiBold else FontWeight.Normal
                     )
                 }
-                Spacer(Modifier.height(4.dp))
-                Column(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    rows.forEach { row ->
-                        val isNext = next?.prayer?.id == row.id
-                        Row(
-                            Modifier.fillMaxWidth()
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(if (isNext) gold.copy(alpha = 0.14f) else Color.Transparent)
-                                .padding(horizontal = 8.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                row.name,
-                                color = if (isNext) gold else ivory.copy(alpha = 0.86f),
-                                fontSize = 10.sp,
-                                fontWeight = if (isNext) FontWeight.Bold else FontWeight.Normal,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Text(
-                                row.time,
-                                color = if (isNext) ivory else muted,
-                                fontSize = 10.sp,
-                                fontWeight = if (isNext) FontWeight.SemiBold else FontWeight.Normal
-                            )
-                        }
-                    }
-                }
-
-                Spacer(Modifier.height(5.dp))
-                Text(
-                    tr(language, "صوت الأذان", "Adhan sound", "Son de l'adhan"),
-                    color = gold,
-                    fontSize = 9.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Spacer(Modifier.height(4.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    com.example.state.PrayerAlertMode.entries.forEach { mode ->
-                        val label = when (mode) {
-                            com.example.state.PrayerAlertMode.FULL_ADHAN -> tr(language, "أذان كامل", "Full", "Complet")
-                            com.example.state.PrayerAlertMode.SHORT_TAKBEER -> tr(language, "تكبير", "Takbeer", "Takbir")
-                            com.example.state.PrayerAlertMode.VIBRATION_ONLY -> tr(language, "اهتزاز", "Vibrate", "Vibreur")
-                            com.example.state.PrayerAlertMode.SILENT -> tr(language, "صامت", "Silent", "Muet")
-                        }
-                        val active = snapshot.prayerAlertMode == mode
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = if (active) gold.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.04f),
-                            modifier = Modifier.weight(1f).clickable { state.setAlertMode(mode) }
-                        ) {
-                            Text(
-                                label,
-                                color = if (active) gold else muted,
-                                fontSize = 7.sp,
-                                maxLines = 1,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
-                            )
-                        }
-                    }
-                }
-                Spacer(Modifier.height(4.dp))
-                AdhanFileRow(
-                    language = language,
-                    label = tr(language, "ملف مخصص للأذان", "Custom adhan file", "Fichier adhan"),
-                    path = snapshot.customAdhanPath,
-                    gold = gold,
-                    ivory = ivory,
-                    muted = muted,
-                    onPick = {
-                        pickAudioFile(tr(language, "اختر ملف الأذان", "Choose adhan audio", "Choisir l'adhan")) { path ->
-                            state.setCustomAdhanPath(path)
-                        }
-                    },
-                    onClear = { state.setCustomAdhanPath("") }
-                )
-                AdhanFileRow(
-                    language = language,
-                    label = tr(language, "ملف مخصص لأذان الفجر", "Custom Fajr adhan", "Adhan du Fajr"),
-                    path = snapshot.customFajrAdhanPath,
-                    gold = gold,
-                    ivory = ivory,
-                    muted = muted,
-                    onPick = {
-                        pickAudioFile(tr(language, "اختر أذان الفجر", "Choose Fajr audio", "Choisir l'adhan du Fajr")) { path ->
-                            state.setCustomFajrAdhanPath(path)
-                        }
-                    },
-                    onClear = { state.setCustomFajrAdhanPath("") }
-                )
             }
+            Spacer(Modifier.weight(1f))
+            Text(
+                hijri?.formattedHijri(language) ?: "",
+                color = muted.copy(alpha = 0.75f),
+                fontSize = 7.sp, lineHeight = 9.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
+
+        // Adhan sound options.
+        Column(
+            Modifier.width(150.dp).fillMaxHeight()
+                .clip(RoundedCornerShape(16.dp))
+                .background(Color.White.copy(alpha = 0.04f))
+                .border(0.5.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(16.dp))
+                .padding(horizontal = 8.dp, vertical = 6.dp)
+        ) {
+            Text(
+                tr(language, "صوت الأذان", "Adhan sound", "Son de l'adhan"),
+                color = gold,
+                fontSize = 9.sp, lineHeight = 11.5.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+            Spacer(Modifier.height(3.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                PrayerAlertMode.entries.forEach { mode ->
+                    val label = when (mode) {
+                        PrayerAlertMode.FULL_ADHAN -> tr(language, "كامل", "Full", "Complet")
+                        PrayerAlertMode.SHORT_TAKBEER -> tr(language, "تكبير", "Takbeer", "Takbir")
+                        PrayerAlertMode.VIBRATION_ONLY -> tr(language, "اهتزاز", "Vibe", "Vibreur")
+                        PrayerAlertMode.SILENT -> tr(language, "صامت", "Silent", "Muet")
+                    }
+                    val active = snapshot.prayerAlertMode == mode
+                    Surface(
+                        shape = RoundedCornerShape(7.dp),
+                        color = if (active) gold.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.04f),
+                        modifier = Modifier.weight(1f).clickable { state.setAlertMode(mode) }
+                    ) {
+                        Text(
+                            label,
+                            color = if (active) gold else muted,
+                            fontSize = 6.5.sp, lineHeight = 8.3.sp,
+                            maxLines = 1,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            CompactAdhanRow(
+                language = language,
+                label = tr(language, "أذان مخصص", "Custom adhan", "Adhan perso"),
+                path = snapshot.customAdhanPath,
+                gold = gold,
+                ivory = ivory,
+                muted = muted,
+                onPick = {
+                    pickAudioFile(tr(language, "اختر ملف الأذان", "Choose adhan audio", "Choisir l'adhan")) { path ->
+                        state.setCustomAdhanPath(path)
+                    }
+                },
+                onClear = { state.setCustomAdhanPath("") }
+            )
+            CompactAdhanRow(
+                language = language,
+                label = tr(language, "أذان الفجر", "Fajr adhan", "Adhan Fajr"),
+                path = snapshot.customFajrAdhanPath,
+                gold = gold,
+                ivory = ivory,
+                muted = muted,
+                onPick = {
+                    pickAudioFile(tr(language, "اختر أذان الفجر", "Choose Fajr audio", "Choisir l'adhan du Fajr")) { path ->
+                        state.setCustomFajrAdhanPath(path)
+                    }
+                },
+                onClear = { state.setCustomFajrAdhanPath("") }
+            )
+        }
+    }
+}
+
+@Composable
+private fun CompactAdhanRow(
+    language: AppLanguage,
+    label: String,
+    path: String,
+    gold: Color,
+    ivory: Color,
+    muted: Color,
+    onPick: () -> Unit,
+    onClear: () -> Unit
+) {
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 1.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            label,
+            color = muted,
+            fontSize = 7.sp,
+            lineHeight = 9.sp,
+            maxLines = 1
+        )
+        Spacer(Modifier.width(5.dp))
+        Text(
+            if (path.isBlank()) {
+                tr(language, "المرفق مع نور", "Bundled", "Fourni")
+            } else {
+                File(path).name
+            },
+            color = if (path.isBlank()) muted.copy(alpha = 0.55f) else ivory,
+            fontSize = 7.5.sp,
+            lineHeight = 10.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        if (path.isNotBlank()) {
+            Icon(
+                Icons.Filled.Close,
+                tr(language, "مسح", "Clear", "Effacer"),
+                Modifier.size(10.dp).clickable { onClear() },
+                tint = muted
+            )
+            Spacer(Modifier.width(4.dp))
+        }
+        Text(
+            tr(language, "اختيار", "Choose", "Choisir"),
+            color = gold,
+            fontSize = 7.5.sp,
+            lineHeight = 10.sp,
+            maxLines = 1,
+            modifier = Modifier.clickable { onPick() }
+        )
     }
 }
 
@@ -1590,7 +1698,7 @@ private fun AdhanFileRow(
 ) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(label, color = muted, fontSize = 8.sp)
+            Text(label, color = muted, fontSize = 8.sp, lineHeight = 10.2.sp)
             Text(
                 if (path.isBlank()) {
                     tr(language, "الأذان المرفق مع نور", "Nour's bundled adhan", "Adhan fourni avec Nour")
@@ -1598,7 +1706,7 @@ private fun AdhanFileRow(
                     File(path).name
                 },
                 color = if (path.isBlank()) muted.copy(alpha = 0.6f) else ivory,
-                fontSize = 9.sp,
+                fontSize = 9.sp, lineHeight = 11.5.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -1617,7 +1725,7 @@ private fun AdhanFileRow(
             Text(
                 tr(language, "اختيار", "Choose", "Choisir"),
                 color = gold,
-                fontSize = 8.sp
+                fontSize = 8.sp, lineHeight = 10.2.sp
             )
         }
     }
@@ -1673,228 +1781,184 @@ fun TimerIslandTab(
         NovaTimerPhase.BREAK -> tr(language, "استراحة", "Break", "Pause")
         NovaTimerPhase.NONE -> tr(language, "مؤقت حر", "Free timer", "Minuteur libre")
     }
+    val alarmColor = if (timer.alarm) Color(0xFF4ADE80) else gold
 
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        GlassCard(Modifier.width(292.dp).fillMaxHeight(), gold.copy(alpha = 0.22f)) {
-            Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(Modifier.size(176.dp), contentAlignment = Alignment.Center) {
-                    Canvas(Modifier.fillMaxSize()) {
-                        val stroke = 9.dp.toPx()
-                        val inset = stroke / 2f
-                        val arcSize = Size(size.width - stroke, size.height - stroke)
-                        val topLeft = Offset(inset, inset)
-                        drawArc(
-                            color = Color.White.copy(alpha = 0.08f),
-                            startAngle = 0f,
-                            sweepAngle = 360f,
-                            useCenter = false,
-                            topLeft = topLeft,
-                            size = arcSize,
-                            style = Stroke(stroke, cap = StrokeCap.Round)
-                        )
-                        drawArc(
-                            color = if (timer.alarm) Color(0xFF4ADE80) else gold,
-                            startAngle = -90f,
-                            sweepAngle = 360f * timer.progress,
-                            useCenter = false,
-                            topLeft = topLeft,
-                            size = arcSize,
-                            style = Stroke(stroke, cap = StrokeCap.Round)
-                        )
-                    }
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Countdown dial.
+        Column(
+            Modifier.width(184.dp).fillMaxHeight()
+                .clip(RoundedCornerShape(16.dp))
+                .background(Color.White.copy(alpha = 0.05f))
+                .border(0.5.dp, Color.White.copy(alpha = 0.09f), RoundedCornerShape(16.dp))
+                .padding(horizontal = 8.dp, vertical = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Box(Modifier.size(92.dp), contentAlignment = Alignment.Center) {
+                Canvas(Modifier.fillMaxSize()) {
+                    val stroke = 6.dp.toPx()
+                    val inset = stroke / 2f
+                    val arcSize = Size(size.width - stroke, size.height - stroke)
+                    drawArc(
+                        color = Color.White.copy(alpha = 0.10f),
+                        startAngle = 0f,
+                        sweepAngle = 360f,
+                        useCenter = false,
+                        topLeft = Offset(inset, inset),
+                        size = arcSize,
+                        style = Stroke(stroke, cap = StrokeCap.Round)
+                    )
+                    drawArc(
+                        color = alarmColor,
+                        startAngle = -90f,
+                        sweepAngle = 360f * timer.progress,
+                        useCenter = false,
+                        topLeft = Offset(inset, inset),
+                        size = arcSize,
+                        style = Stroke(stroke, cap = StrokeCap.Round)
+                    )
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        formatClock(remaining, language),
+                        color = ivory,
+                        fontSize = 21.sp, lineHeight = 26.9.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = CairoFontFamily
+                    )
+                    Text(phaseLabel, color = muted, fontSize = 8.sp, lineHeight = 10.2.sp)
+                    if (timer.phase == NovaTimerPhase.FOCUS) {
                         Text(
-                            formatClock(remaining, language),
-                            color = ivory,
-                            fontSize = 30.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = CairoFontFamily
+                            localize("#${timer.focusRound + 1}", language),
+                            color = gold.copy(alpha = 0.8f),
+                            fontSize = 7.sp, lineHeight = 9.sp
                         )
-                        Text(phaseLabel, color = muted, fontSize = 9.sp)
-                        if (timer.phase == NovaTimerPhase.FOCUS) {
-                            Text(
-                                localize("#${timer.focusRound + 1}", language),
-                                color = gold.copy(alpha = 0.8f),
-                                fontSize = 8.sp
-                            )
-                        }
                     }
                 }
-                Spacer(Modifier.height(10.dp))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Surface(
-                        modifier = Modifier.size(54.dp).clickable { NovaTimer.toggle() },
-                        shape = CircleShape,
-                        color = gold.copy(alpha = 0.2f)
-                    ) {
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Icon(
-                                if (timer.running) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                                null,
-                                Modifier.size(28.dp),
-                                tint = gold
-                            )
-                        }
-                    }
-                    IconButton(onClick = { NovaTimer.reset() }, modifier = Modifier.size(38.dp)) {
-                        Icon(Icons.Filled.Refresh, tr(language, "تصفير", "Reset", "Réinitialiser"), Modifier.size(18.dp), tint = muted)
-                    }
-                }
-                Spacer(Modifier.height(10.dp))
+            }
+            Spacer(Modifier.height(4.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = colorForTimer(timer.alarm, timer.running, gold),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.size(34.dp).clickable { NovaTimer.toggle() },
+                    shape = CircleShape,
+                    color = Color.White.copy(alpha = 0.14f)
                 ) {
-                    Row(
-                        Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Icon(
-                            if (timer.alarm) Icons.Filled.NotificationsActive else Icons.Filled.AccessTime,
+                            if (timer.running) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                             null,
-                            Modifier.size(13.dp),
-                            tint = if (timer.alarm) Color(0xFF4ADE80) else gold
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            when {
-                                timer.alarm -> tr(language, "انتهى الوقت — رنّ المنبه", "Time is up — alarm ringing", "Temps écoulé — alarme")
-                                timer.running -> tr(language, "المؤقت يعمل", "Timer running", "Minuteur actif")
-                                else -> tr(language, "اختر مدة للبدء", "Pick a duration to start", "Choisissez une durée")
-                            },
-                            color = if (timer.alarm) Color(0xFF4ADE80) else muted,
-                            fontSize = 8.sp,
-                            maxLines = 1
+                            Modifier.size(20.dp),
+                            tint = ivory
                         )
                     }
+                }
+                IconButton(onClick = { NovaTimer.reset() }, modifier = Modifier.size(28.dp)) {
+                    Icon(Icons.Filled.Refresh, tr(language, "تصفير", "Reset", "Réinitialiser"), Modifier.size(15.dp), tint = muted)
                 }
                 if (timer.alarm) {
-                    TextButton(onClick = { NovaTimer.dismissAlarm() }) {
-                        Text(
-                            tr(language, "إيقاف المنبه", "Dismiss alarm", "Arrêter l'alarme"),
-                            color = gold,
-                            fontSize = 9.sp
-                        )
-                    }
+                    Text(
+                        tr(language, "إيقاف", "Stop", "Arrêter"),
+                        color = Color(0xFF4ADE80),
+                        fontSize = 9.sp, lineHeight = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.clickable { NovaTimer.dismissAlarm() }
+                    )
                 }
             }
+            Spacer(Modifier.weight(1f))
+            Text(
+                when {
+                    timer.alarm -> tr(language, "انتهى الوقت", "Time is up", "Temps écoulé")
+                    timer.running -> tr(language, "المؤقت يعمل", "Running", "Actif")
+                    else -> tr(language, "اختر مدة للبدء", "Pick a duration", "Choisissez une durée")
+                },
+                color = alarmColor,
+                fontSize = 8.sp, lineHeight = 10.2.sp,
+                maxLines = 1
+            )
         }
 
-        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            GlassCard(Modifier.fillMaxWidth().weight(1f), Color(0xFF5EEAD4).copy(alpha = 0.16f)) {
-                Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
-                    Text(
-                        tr(language, "مؤقت سريع", "Quick timer", "Minuteur rapide"),
-                        color = Color(0xFF5EEAD4),
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf(1, 5, 10, 25).forEach { minutes ->
-                            val selected = timer.totalSeconds == minutes * 60 && !timer.running
-                            PresetChip(
-                                text = tr(language, "$minutes د", "$minutes min", "$minutes min"),
-                                selected = selected,
-                                gold = gold,
-                                ivory = ivory,
-                                muted = muted,
-                                modifier = Modifier.weight(1f)
-                            ) { NovaTimer.selectMinutes(minutes) }
-                        }
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    Text(
-                        tr(language, "ضبط حر (حتى 3 ساعات)", "Free adjustment (up to 3 hours)", "Réglage libre (3 h max)"),
-                        color = gold,
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        TinyButton(Icons.Filled.Remove, tr(language, "5 دقائق", "5 min", "5 min"), tint = muted) {
-                            NovaTimer.adjustSeconds(-300)
-                        }
-                        Text(
-                            localize("${if (timer.totalSeconds > 0) timer.totalSeconds / 60 else 0}", language) + " " +
-                                tr(language, "دقيقة", "min", "min"),
-                            color = ivory,
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = CairoFontFamily,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.weight(1f)
-                        )
-                        TinyButton(Icons.Filled.Add, tr(language, "5 دقائق", "5 min", "5 min"), tint = gold) {
-                            NovaTimer.adjustSeconds(300)
-                        }
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    Text(
-                        tr(language, "جلسات التركيز", "Focus sessions", "Sessions focus"),
-                        color = Color(0xFF5EEAD4),
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        FocusPill("${snapshot.novaIslandTimerFocusMinutes}", tr(language, "تركيز", "focus", "focus"), gold, muted)
-                        FocusPill("${snapshot.novaIslandTimerBreakMinutes}", tr(language, "قصيرة", "short", "courte"), gold, muted)
-                        FocusPill("${snapshot.novaIslandTimerLongBreakMinutes}", tr(language, "طويلة", "long", "longue"), gold, muted)
-                        Spacer(Modifier.weight(1f))
-                        Surface(
-                            modifier = Modifier.height(30.dp).clickable { NovaTimer.startFocus() },
-                            shape = RoundedCornerShape(10.dp),
-                            color = gold.copy(alpha = 0.18f)
-                        ) {
-                            Row(
-                                Modifier.padding(horizontal = 10.dp).fillMaxHeight(),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(Icons.Filled.PlayArrow, null, Modifier.size(14.dp), tint = gold)
-                                Spacer(Modifier.width(4.dp))
-                                Text(
-                                    tr(language, "ابدأ", "Start", "Démarrer"),
-                                    color = gold,
-                                    fontSize = 9.sp,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            }
-                        }
-                    }
+        // Presets, free adjustment and focus sessions.
+        Column(
+            Modifier.weight(1f).fillMaxHeight()
+                .clip(RoundedCornerShape(16.dp))
+                .background(Color.White.copy(alpha = 0.04f))
+                .border(0.5.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(16.dp))
+                .padding(horizontal = 10.dp, vertical = 7.dp)
+        ) {
+            Text(
+                tr(language, "مؤقت سريع", "Quick timer", "Minuteur rapide"),
+                color = Color(0xFF5EEAD4),
+                fontSize = 9.sp, lineHeight = 11.5.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+            Spacer(Modifier.height(4.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                listOf(1, 5, 10, 25).forEach { minutes ->
+                    val selected = timer.totalSeconds == minutes * 60 && !timer.running
+                    PresetChip(
+                        text = tr(language, "$minutes د", "$minutes min", "$minutes min"),
+                        selected = selected,
+                        gold = gold,
+                        ivory = ivory,
+                        muted = muted,
+                        modifier = Modifier.weight(1f)
+                    ) { NovaTimer.selectMinutes(minutes) }
                 }
             }
-
-            GlassCard(Modifier.fillMaxWidth().height(92.dp), Color.White.copy(alpha = 0.08f)) {
-                Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        Icons.Filled.NotificationsActive,
-                        null,
-                        Modifier.size(26.dp),
-                        tint = gold.copy(alpha = 0.8f)
-                    )
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
+            Spacer(Modifier.height(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                Icon(
+                    Icons.Filled.Remove,
+                    tr(language, "5 دقائق", "5 min", "5 min"),
+                    Modifier.size(18.dp).clickable { NovaTimer.adjustSeconds(-300) },
+                    tint = muted
+                )
+                Text(
+                    localize("${if (timer.totalSeconds > 0) timer.totalSeconds / 60 else 0}", language) + " " +
+                        tr(language, "دقيقة", "min", "min"),
+                    color = ivory,
+                    fontSize = 14.sp, lineHeight = 17.9.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = CairoFontFamily,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f)
+                )
+                Icon(
+                    Icons.Filled.Add,
+                    tr(language, "5 دقائق", "5 min", "5 min"),
+                    Modifier.size(18.dp).clickable { NovaTimer.adjustSeconds(300) },
+                    tint = gold
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                tr(language, "جلسات التركيز", "Focus sessions", "Sessions focus"),
+                color = Color(0xFF5EEAD4),
+                fontSize = 8.sp, lineHeight = 10.2.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+            Spacer(Modifier.height(2.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FocusPill("${snapshot.novaIslandTimerFocusMinutes}", tr(language, "تركيز", "focus", "focus"), gold, muted)
+                FocusPill("${snapshot.novaIslandTimerBreakMinutes}", tr(language, "قصيرة", "short", "courte"), gold, muted)
+                FocusPill("${snapshot.novaIslandTimerLongBreakMinutes}", tr(language, "طويلة", "long", "longue"), gold, muted)
+                Spacer(Modifier.weight(1f))
+                Surface(
+                    modifier = Modifier.height(26.dp).clickable { NovaTimer.startFocus() },
+                    shape = RoundedCornerShape(9.dp),
+                    color = gold.copy(alpha = 0.18f)
+                ) {
+                    Row(
+                        Modifier.padding(horizontal = 9.dp).fillMaxHeight(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Filled.PlayArrow, null, Modifier.size(13.dp), tint = gold)
+                        Spacer(Modifier.width(3.dp))
                         Text(
-                            tr(language, "منبه متكرر كل 30 ثانية", "Repeating 30-second alarm", "Alarme répétée toutes les 30 s"),
-                            color = ivory,
-                            fontSize = 10.sp,
+                            tr(language, "ابدأ", "Start", "Démarrer"),
+                            color = gold,
+                            fontSize = 8.sp, lineHeight = 10.2.sp,
                             fontWeight = FontWeight.SemiBold
-                        )
-                        Text(
-                            tr(
-                                language,
-                                "يرن حتى تضغط إيقاف، ثم ينتقل تلقائياً إلى الاستراحة أو الجلسة التالية.",
-                                "It rings until dismissed, then moves to the next break or focus round.",
-                                "Elle sonne jusqu'à l'arrêt, puis passe à la pause ou au focus suivant."
-                            ),
-                            color = muted,
-                            fontSize = 8.sp,
-                            maxLines = 2
                         )
                     }
                 }
@@ -1922,7 +1986,7 @@ private fun PresetChip(
             Text(
                 text,
                 color = if (selected) gold else ivory,
-                fontSize = 10.sp,
+                fontSize = 10.sp, lineHeight = 12.8.sp,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
             )
         }
@@ -1932,8 +1996,8 @@ private fun PresetChip(
 @Composable
 private fun FocusPill(value: String, label: String, gold: Color, muted: Color) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, color = gold, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-        Text(label, color = muted, fontSize = 7.sp)
+        Text(value, color = gold, fontSize = 14.sp, lineHeight = 17.9.sp, fontWeight = FontWeight.Bold)
+        Text(label, color = muted, fontSize = 7.sp, lineHeight = 9.sp)
     }
 }
 
@@ -1975,218 +2039,222 @@ fun SystemIslandTab(
     var brightnessDraft by remember { mutableStateOf(system.brightness) }
     LaunchedEffect(system.brightness) { brightnessDraft = system.brightness }
 
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            GlassCard(Modifier.fillMaxWidth().height(112.dp), gold.copy(alpha = 0.22f)) {
-                Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Weather + network.
+        Column(Modifier.width(160.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                Modifier.fillMaxWidth().weight(1f)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color.White.copy(alpha = 0.05f))
+                    .border(0.5.dp, Color.White.copy(alpha = 0.09f), RoundedCornerShape(16.dp))
+                    .padding(horizontal = 9.dp, vertical = 6.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         weatherIcon(weather?.code ?: -1, weather?.isDay != false),
                         null,
-                        Modifier.size(42.dp),
+                        Modifier.size(20.dp),
                         tint = gold
-                    )
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Row(verticalAlignment = Alignment.Bottom) {
-                            Text(
-                                weather?.let { "${localize("${it.tempC}", language)}°" } ?: "--°",
-                                color = ivory,
-                                fontSize = 30.sp,
-                                fontWeight = FontWeight.Bold,
-                                fontFamily = CairoFontFamily
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                weatherLabel(weather?.code, language),
-                                color = gold,
-                                fontSize = 9.sp,
-                                modifier = Modifier.padding(bottom = 6.dp)
-                            )
-                        }
-                        Text(
-                            weather?.city?.takeIf { it.isNotBlank() }
-                                ?: snapshot.userCityName.takeIf { it.isNotBlank() }
-                                ?: tr(language, "موقعك", "Your location", "Votre position"),
-                            color = muted,
-                            fontSize = 9.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        if (weather != null) {
-                            Text(
-                                "↑ ${localize("${weather.highC}", language)}°   ↓ ${localize("${weather.lowC}", language)}°",
-                                color = muted.copy(alpha = 0.8f),
-                                fontSize = 8.sp
-                            )
-                        }
-                    }
-                    IconButton(onClick = { NovaSystem.refreshWeather() }, modifier = Modifier.size(28.dp)) {
-                        Icon(Icons.Filled.Refresh, null, Modifier.size(14.dp), tint = muted)
-                    }
-                }
-            }
-
-            Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                GlassCard(Modifier.weight(1f).fillMaxHeight(), Color(0xFF5EEAD4).copy(alpha = 0.16f)) {
-                    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.Memory, null, Modifier.size(13.dp), tint = Color(0xFF5EEAD4))
-                            Spacer(Modifier.width(5.dp))
-                            Text(
-                                tr(language, "المعالج", "CPU", "Processeur"),
-                                color = muted,
-                                fontSize = 9.sp,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Text(
-                                localize("${(system.cpu * 100).roundToInt()}%", language),
-                                color = ivory,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                        Spacer(Modifier.height(3.dp))
-                        LinearProgressIndicator(
-                            progress = { system.cpu.coerceIn(0f, 1f) },
-                            modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)),
-                            color = Color(0xFF5EEAD4),
-                            trackColor = Color.White.copy(alpha = 0.08f)
-                        )
-                        Spacer(Modifier.height(9.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.Speed, null, Modifier.size(13.dp), tint = gold)
-                            Spacer(Modifier.width(5.dp))
-                            Text(
-                                tr(language, "الذاكرة", "RAM", "Mémoire"),
-                                color = muted,
-                                fontSize = 9.sp,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Text(
-                                localize("${(system.ram * 100).roundToInt()}%", language),
-                                color = ivory,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                        Spacer(Modifier.height(3.dp))
-                        LinearProgressIndicator(
-                            progress = { system.ram.coerceIn(0f, 1f) },
-                            modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)),
-                            color = gold,
-                            trackColor = Color.White.copy(alpha = 0.08f)
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            "${novaBytes(system.ramUsed)} / ${novaBytes(system.ramTotal)}",
-                            color = muted.copy(alpha = 0.75f),
-                            fontSize = 7.sp
-                        )
-                    }
-                }
-
-                GlassCard(Modifier.weight(1f).fillMaxHeight(), Color.White.copy(alpha = 0.08f)) {
-                    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.Wifi, null, Modifier.size(14.dp), tint = gold)
-                            Spacer(Modifier.width(6.dp))
-                            Text(
-                                when (system.link) {
-                                    "wifi" -> tr(language, "واي فاي", "Wi-Fi", "Wi-Fi")
-                                    "ethernet" -> tr(language, "إيثرنت", "Ethernet", "Ethernet")
-                                    else -> tr(language, "غير متصل", "Offline", "Hors ligne")
-                                },
-                                color = ivory,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Text(
-                                system.pingMs?.let { localize("$it ms", language) } ?: "—",
-                                color = if (system.internet) Color(0xFF4ADE80) else muted,
-                                fontSize = 9.sp
-                            )
-                        }
-                        Spacer(Modifier.height(7.dp))
-                        Text(
-                            tr(language, "تنزيل", "Down", "Desc.") + "  " + (novaSpeed(system.downSpeed).ifBlank { "0 KB/s" }),
-                            color = Color(0xFF5EEAD4),
-                            fontSize = 9.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            tr(language, "رفع", "Up", "Mont.") + "  " + (novaSpeed(system.upSpeed).ifBlank { "0 KB/s" }),
-                            color = gold.copy(alpha = 0.8f),
-                            fontSize = 9.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            if (system.internet) {
-                                tr(language, "متصل بالإنترنت", "Internet reachable", "Internet accessible")
-                            } else {
-                                tr(language, "لا يوجد اتصال", "No connection", "Aucune connexion")
-                            },
-                            color = muted.copy(alpha = 0.75f),
-                            fontSize = 7.sp
-                        )
-                    }
-                }
-            }
-
-            GlassCard(Modifier.fillMaxWidth().height(72.dp), gold.copy(alpha = 0.18f)) {
-                Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.Brightness6, null, Modifier.size(18.dp), tint = gold)
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        tr(language, "سطوع الشاشة", "Screen brightness", "Luminosité"),
-                        color = muted,
-                        fontSize = 9.sp
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    GoldSlider(
-                        value = brightnessDraft / 100f,
-                        onValueChange = { brightnessDraft = (it * 100).roundToInt().coerceIn(1, 100) },
-                        onValueChangeFinished = { NovaSystem.setBrightness(brightnessDraft) },
-                        enabled = system.brightnessWritable,
-                        modifier = Modifier.weight(1f),
-                        gold = gold
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        localize("$brightnessDraft%", language),
+                        weather?.let { "${localize("${it.tempC}", language)}°" } ?: "--°",
                         color = ivory,
-                        fontSize = 9.sp,
-                        modifier = Modifier.width(34.dp),
-                        textAlign = TextAlign.End
+                        fontSize = 22.sp, lineHeight = 28.2.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = CairoFontFamily
+                    )
+                    Spacer(Modifier.weight(1f))
+                    Icon(
+                        Icons.Filled.Refresh,
+                        tr(language, "تحديث", "Refresh", "Actualiser"),
+                        Modifier.size(12.dp).clickable { NovaSystem.refreshWeather() },
+                        tint = muted
+                    )
+                }
+                Text(
+                    weatherLabel(weather?.code, language),
+                    color = gold,
+                    fontSize = 8.sp, lineHeight = 10.2.sp,
+                    maxLines = 1
+                )
+                Text(
+                    weather?.city?.takeIf { it.isNotBlank() }
+                        ?: snapshot.userCityName.takeIf { it.isNotBlank() }
+                        ?: tr(language, "موقعك", "Your location", "Votre position"),
+                    color = muted,
+                    fontSize = 8.sp, lineHeight = 10.2.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (weather != null) {
+                    Text(
+                        "↑ ${localize("${weather.highC}", language)}°  ↓ ${localize("${weather.lowC}", language)}°",
+                        color = muted.copy(alpha = 0.75f),
+                        fontSize = 7.sp, lineHeight = 9.sp
                     )
                 }
             }
+
+            Column(
+                Modifier.fillMaxWidth().weight(1f)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color.White.copy(alpha = 0.04f))
+                    .border(0.5.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(16.dp))
+                    .padding(horizontal = 9.dp, vertical = 5.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Filled.Wifi, null, Modifier.size(12.dp), tint = gold)
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        when (system.link) {
+                            "wifi" -> tr(language, "واي فاي", "Wi-Fi", "Wi-Fi")
+                            "ethernet" -> tr(language, "إيثرنت", "Ethernet", "Ethernet")
+                            else -> tr(language, "غير متصل", "Offline", "Hors ligne")
+                        },
+                        color = ivory,
+                        fontSize = 9.sp, lineHeight = 11.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        system.pingMs?.let { localize("$it ms", language) } ?: "—",
+                        color = if (system.internet) Color(0xFF4ADE80) else muted,
+                        fontSize = 8.sp, lineHeight = 10.2.sp
+                    )
+                }
+                Text(
+                    tr(language, "تنزيل", "Down", "Desc.") + "  " + novaSpeed(system.downSpeed).ifBlank { "0 KB/s" },
+                    color = Color(0xFF5EEAD4),
+                    fontSize = 8.sp, lineHeight = 10.2.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    tr(language, "رفع", "Up", "Mont.") + "  " + novaSpeed(system.upSpeed).ifBlank { "0 KB/s" },
+                    color = gold.copy(alpha = 0.8f),
+                    fontSize = 8.sp, lineHeight = 10.2.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
 
-        Column(Modifier.weight(1.05f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(Modifier.fillMaxWidth().height(96.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                DeviceCard(
+        // CPU, RAM and brightness.
+        Column(Modifier.width(150.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                Modifier.fillMaxWidth().weight(1f)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color.White.copy(alpha = 0.04f))
+                    .border(0.5.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(16.dp))
+                    .padding(horizontal = 9.dp, vertical = 7.dp),
+                verticalArrangement = Arrangement.Center
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Filled.Memory, null, Modifier.size(11.dp), tint = Color(0xFF5EEAD4))
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        tr(language, "المعالج", "CPU", "Processeur"),
+                        color = muted,
+                        fontSize = 8.sp, lineHeight = 10.2.sp,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        localize("${(system.cpu * 100).roundToInt()}%", language),
+                        color = ivory,
+                        fontSize = 9.sp, lineHeight = 11.5.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+                Spacer(Modifier.height(2.dp))
+                LinearProgressIndicator(
+                    progress = { system.cpu.coerceIn(0f, 1f) },
+                    modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)),
+                    color = Color(0xFF5EEAD4),
+                    trackColor = Color.White.copy(alpha = 0.08f)
+                )
+                Spacer(Modifier.height(7.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Filled.Speed, null, Modifier.size(11.dp), tint = gold)
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        tr(language, "الذاكرة", "RAM", "Mémoire"),
+                        color = muted,
+                        fontSize = 8.sp, lineHeight = 10.2.sp,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        localize("${(system.ram * 100).roundToInt()}%", language),
+                        color = ivory,
+                        fontSize = 9.sp, lineHeight = 11.5.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+                Spacer(Modifier.height(2.dp))
+                LinearProgressIndicator(
+                    progress = { system.ram.coerceIn(0f, 1f) },
+                    modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)),
+                    color = gold,
+                    trackColor = Color.White.copy(alpha = 0.08f)
+                )
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    "${novaBytes(system.ramUsed)} / ${novaBytes(system.ramTotal)}",
+                    color = muted.copy(alpha = 0.75f),
+                    fontSize = 7.sp, lineHeight = 9.sp
+                )
+            }
+
+            Row(
+                Modifier.fillMaxWidth().height(38.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Color.White.copy(alpha = 0.04f))
+                    .border(0.5.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(14.dp))
+                    .padding(horizontal = 7.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Filled.Brightness6, null, Modifier.size(13.dp), tint = gold)
+                Spacer(Modifier.width(4.dp))
+                GoldSlider(
+                    value = brightnessDraft / 100f,
+                    onValueChange = { brightnessDraft = (it * 100).roundToInt().coerceIn(1, 100) },
+                    onValueChangeFinished = { NovaSystem.setBrightness(brightnessDraft) },
+                    enabled = system.brightnessWritable,
+                    modifier = Modifier.weight(1f),
+                    gold = gold
+                )
+                Text(
+                    localize("$brightnessDraft%", language),
+                    color = ivory,
+                    fontSize = 8.sp, lineHeight = 10.2.sp,
+                    modifier = Modifier.width(30.dp),
+                    textAlign = TextAlign.End
+                )
+            }
+        }
+
+        // Devices, clipboard and screenshot.
+        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.fillMaxWidth().height(40.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                MiniDevice(
                     modifier = Modifier.weight(1f).fillMaxHeight(),
                     icon = Icons.Filled.Mic,
-                    title = tr(language, "الميكروفون", "Microphone", "Microphone"),
+                    title = tr(language, "ميكروفون", "Mic", "Micro"),
                     users = system.micUsers,
-                    empty = tr(language, "غير مستخدم", "Not in use", "Inutilisé"),
+                    empty = tr(language, "غير مستخدم", "Free", "Libre"),
                     gold = gold,
                     ivory = ivory,
                     muted = muted
                 )
-                DeviceCard(
+                MiniDevice(
                     modifier = Modifier.weight(1f).fillMaxHeight(),
                     icon = Icons.Filled.Videocam,
-                    title = tr(language, "الكاميرا", "Camera", "Caméra"),
+                    title = tr(language, "كاميرا", "Camera", "Caméra"),
                     users = system.cameraUsers,
                     empty = if (system.videoDevices.isEmpty()) {
-                        tr(language, "لا توجد كاميرا", "No camera", "Aucune caméra")
+                        tr(language, "لا توجد", "None", "Aucune")
                     } else {
-                        tr(language, "غير مستخدمة", "Not in use", "Inutilisée")
+                        tr(language, "غير مستخدمة", "Free", "Libre")
                     },
                     gold = gold,
                     ivory = ivory,
@@ -2194,96 +2262,134 @@ fun SystemIslandTab(
                 )
             }
 
-            GlassCard(Modifier.fillMaxWidth().weight(1f), Color(0xFF5EEAD4).copy(alpha = 0.16f)) {
-                Column(Modifier.fillMaxSize()) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.ContentCopy, null, Modifier.size(13.dp), tint = Color(0xFF5EEAD4))
-                        Spacer(Modifier.width(5.dp))
+            Column(
+                Modifier.fillMaxWidth().weight(1f)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Color.White.copy(alpha = 0.04f))
+                    .border(0.5.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(14.dp))
+                    .padding(horizontal = 7.dp, vertical = 4.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Filled.ContentCopy, null, Modifier.size(11.dp), tint = Color(0xFF5EEAD4))
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        tr(language, "الحافظة", "Clipboard", "Presse-papiers"),
+                        color = Color(0xFF5EEAD4),
+                        fontSize = 8.sp, lineHeight = 10.2.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (system.clipboard.isNotEmpty()) {
                         Text(
-                            tr(language, "سجل الحافظة", "Clipboard history", "Historique du presse-papiers"),
-                            color = Color(0xFF5EEAD4),
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.weight(1f)
+                            tr(language, "مسح", "Clear", "Effacer"),
+                            color = muted,
+                            fontSize = 7.sp, lineHeight = 9.sp,
+                            modifier = Modifier.clickable { NovaSystem.clearClipboard() }
                         )
-                        if (system.clipboard.isNotEmpty()) {
-                            TextButton(onClick = { NovaSystem.clearClipboard() }) {
-                                Text(
-                                    tr(language, "مسح", "Clear", "Effacer"),
-                                    color = muted,
-                                    fontSize = 7.sp
-                                )
-                            }
-                        }
                     }
-                    if (system.clipboard.isEmpty()) {
-                        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                            Text(
-                                tr(language, "انسخ نصاً وسيظهر هنا", "Copy text and it appears here", "Copiez un texte pour le voir ici"),
-                                color = muted.copy(alpha = 0.7f),
-                                fontSize = 8.sp
-                            )
-                        }
-                    } else {
-                        LazyColumn(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            items(system.clipboard, key = { it }) { text ->
-                                Row(
-                                    Modifier.fillMaxWidth()
-                                        .clip(RoundedCornerShape(7.dp))
-                                        .background(Color.Black.copy(alpha = 0.12f))
-                                        .clickable { NovaSystem.copyClipboard(text) }
-                                        .padding(horizontal = 7.dp, vertical = 4.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text.replace('\n', ' '),
-                                        color = ivory.copy(alpha = 0.85f),
-                                        fontSize = 8.sp,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    Icon(
-                                        Icons.Filled.ContentCopy,
-                                        null,
-                                        Modifier.size(10.dp),
-                                        tint = muted.copy(alpha = 0.6f)
-                                    )
-                                }
+                }
+                if (system.clipboard.isEmpty()) {
+                    Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                        Text(
+                            tr(language, "انسخ نصاً وسيظهر هنا", "Copy text to see it here", "Copiez un texte ici"),
+                            color = muted.copy(alpha = 0.7f),
+                            fontSize = 8.sp, lineHeight = 10.2.sp
+                        )
+                    }
+                } else {
+                    LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
+                        items(system.clipboard, key = { it }) { text ->
+                            Row(
+                                Modifier.fillMaxWidth()
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(Color.Black.copy(alpha = 0.12f))
+                                    .clickable { NovaSystem.copyClipboard(text) }
+                                    .padding(horizontal = 6.dp, vertical = 3.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text.replace('\n', ' '),
+                                    color = ivory.copy(alpha = 0.85f),
+                                    fontSize = 8.sp, lineHeight = 10.2.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Icon(
+                                    Icons.Filled.ContentCopy,
+                                    null,
+                                    Modifier.size(9.dp),
+                                    tint = muted.copy(alpha = 0.6f)
+                                )
                             }
                         }
                     }
                 }
             }
 
-            GlassCard(Modifier.fillMaxWidth().height(72.dp), Color.White.copy(alpha = 0.08f)) {
-                Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.Screenshot, null, Modifier.size(20.dp), tint = gold)
-                    Spacer(Modifier.width(9.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            tr(language, "لقطة شاشة", "Screenshot", "Capture d'écran"),
-                            color = ivory,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text(
-                            system.screenshotPath?.let { File(it).name }
-                                ?: tr(language, "تُحفظ في الصور/Screenshots", "Saved to Pictures/Screenshots", "Enregistrée dans Images/Screenshots"),
-                            color = if (system.screenshotPath != null) Color(0xFF86EFAC) else muted,
-                            fontSize = 8.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    TinyButton(
-                        Icons.Filled.Screenshot,
-                        tr(language, "التقاط", "Capture", "Capturer"),
-                        tint = gold
-                    ) { NovaSystem.requestScreenshot() }
-                }
+            Row(
+                Modifier.fillMaxWidth().height(30.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color.White.copy(alpha = 0.04f))
+                    .border(0.5.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(12.dp))
+                    .padding(horizontal = 7.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Filled.Screenshot, null, Modifier.size(12.dp), tint = gold)
+                Spacer(Modifier.width(5.dp))
+                Text(
+                    system.screenshotPath?.let { File(it).name }
+                        ?: tr(language, "لقطة شاشة", "Screenshot", "Capture"),
+                    color = if (system.screenshotPath != null) Color(0xFF86EFAC) else muted,
+                    fontSize = 8.sp, lineHeight = 10.2.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    tr(language, "التقاط", "Capture", "Capturer"),
+                    color = gold,
+                    fontSize = 8.sp, lineHeight = 10.2.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.clickable { NovaSystem.requestScreenshot() }
+                )
             }
         }
+    }
+}
+
+@Composable
+private fun MiniDevice(
+    modifier: Modifier,
+    icon: ImageVector,
+    title: String,
+    users: List<String>,
+    empty: String,
+    gold: Color,
+    ivory: Color,
+    muted: Color
+) {
+    Column(
+        modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(Color.White.copy(alpha = 0.04f))
+            .border(0.5.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(12.dp))
+            .padding(horizontal = 6.dp, vertical = 4.dp),
+        verticalArrangement = Arrangement.Center
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, null, Modifier.size(10.dp), tint = gold)
+            Spacer(Modifier.width(3.dp))
+            Text(title, color = muted, fontSize = 7.sp, lineHeight = 9.sp)
+        }
+        Text(
+            users.firstOrNull() ?: empty,
+            color = if (users.isEmpty()) muted.copy(alpha = 0.7f) else ivory,
+            fontSize = 8.sp, lineHeight = 10.2.sp,
+            fontWeight = if (users.isEmpty()) FontWeight.Normal else FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
@@ -2303,13 +2409,13 @@ private fun DeviceCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(icon, null, Modifier.size(13.dp), tint = gold)
                 Spacer(Modifier.width(5.dp))
-                Text(title, color = muted, fontSize = 8.sp)
+                Text(title, color = muted, fontSize = 8.sp, lineHeight = 10.2.sp)
             }
             Spacer(Modifier.height(3.dp))
             Text(
                 users.firstOrNull() ?: empty,
                 color = if (users.isEmpty()) muted.copy(alpha = 0.7f) else ivory,
-                fontSize = 9.sp,
+                fontSize = 9.sp, lineHeight = 11.5.sp,
                 fontWeight = if (users.isEmpty()) FontWeight.Normal else FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -2318,7 +2424,7 @@ private fun DeviceCard(
                 Text(
                     "+${users.size - 1}",
                     color = gold.copy(alpha = 0.7f),
-                    fontSize = 7.sp
+                    fontSize = 7.sp, lineHeight = 9.sp
                 )
             }
         }

@@ -1,6 +1,10 @@
 package com.example.desktop
 
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
@@ -71,6 +75,10 @@ fun main(args: Array<String>) {
     PrayerScheduler.cleanupMarkers(paths)
 
     application {
+        var mainVisible by remember { mutableStateOf(true) }
+        LaunchedEffect(Unit) {
+            MainWindowRegistry.onRequestShow = { mainVisible = true }
+        }
         val windowState = rememberWindowState(
             size = DpSize(1320.dp, 720.dp),
             position = WindowPosition(Alignment.Center)
@@ -78,9 +86,15 @@ fun main(args: Array<String>) {
 
         Window(
             onCloseRequest = {
-                NourAudio.stop()
-                exitApplication()
+                if (state.snapshot.novaIslandEnabled) {
+                    // Keep the process and the island alive in the background.
+                    mainVisible = false
+                } else {
+                    NourAudio.stop()
+                    exitApplication()
+                }
             },
+            visible = mainVisible,
             state = windowState,
             title = "نور — Nour Companion",
             onKeyEvent = { event -> handleShortcut(event, state, ::exitApplication) }
@@ -96,9 +110,15 @@ fun main(args: Array<String>) {
             NoorApp(state)
         }
 
-        // A separate always-on-top window: it keeps running while the main window is minimised.
+        // A separate always-on-top window: it keeps running while the main window is minimised,
+        // hidden or closed, so reminders and the docked arrow stay available.
         if (state.snapshot.novaIslandEnabled) {
-            NovaIslandWindow(state)
+            NovaIslandWindow(state) {
+                if (!mainVisible) {
+                    NourAudio.stop()
+                    exitApplication()
+                }
+            }
         }
     }
 }

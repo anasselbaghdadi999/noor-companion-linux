@@ -15,9 +15,10 @@ Compose Multiplatform Desktop 1.7.3 and Kotlin 2.0.21.
   notifications, pre-prayer reminders and an optional background daemon.
 - Nova Island: an optional always-on-top capsule at the top of the screen with
   a live clock, Hijri date, next-prayer countdown, rotating dhikr/du'a/ayah
-  cards and prayer/adhan alerts. It expands on hover and keeps running while
-  the main window is minimised. Enable it in Settings → Nova Island; its state
-  and options are stored in the same XDG settings file.
+  cards and prayer/adhan alerts. It sits as a small down-arrow until opened,
+  expands into a six-tab panel, and keeps running — with reminders, radio and
+  timers — after the main window is closed. Enable it in Settings → Nova
+  Island; its state and options are stored in the same XDG settings file.
 - Azkar with counters, the Forty Hadith of an-Nawawi, the 99 Names of Allah,
   authentic ruqyah, a digital tasbih and a khatmah planner.
 - Arabic, English and French interfaces with full RTL layout; light, dark and

@@ -16,6 +16,7 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -26,12 +27,14 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.NightsStay
@@ -39,7 +42,6 @@ import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.OpenInFull
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
@@ -52,6 +54,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -72,11 +75,13 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Window
@@ -129,14 +134,20 @@ import kotlinx.coroutines.isActive
  * taskbar/WebView2, full-screen detection) has been left out.
  * ------------------------------------------------------------------------------------------------- */
 
-private val IdleSize = DpSize(600.dp, 78.dp)
-private val ExpandedSize = DpSize(900.dp, 590.dp)
-private val NoticeSize = DpSize(660.dp, 232.dp)
-private val MiniSize = DpSize(480.dp, 96.dp)
+/* Sizes taken from the original Nova Island CSS: idle 236x32, peek 400x78,
+ * expanded 548x232. The docked arrow replaces the idle pill. */
+private val DockedSize = DpSize(44.dp, 34.dp)
+private val IdleSize = DpSize(400.dp, 78.dp)
+private val ExpandedSize = DpSize(548.dp, 232.dp)
+private val NoticeSize = DpSize(400.dp, 118.dp)
+private val MiniSize = DpSize(360.dp, 68.dp)
+
+/** Original Nova accent (rgb 140,200,255). */
+private val IslandAccent = Color(0xFF8CC8FF)
 
 private const val NOTICE_DURATION_MS = 26_000L
 
-private enum class IslandMode { IDLE, EXPANDED, NOTICE, MINI }
+private enum class IslandMode { DOCKED, IDLE, EXPANDED, NOTICE, MINI }
 
 private data class IslandDhikr(
     val text: String,
@@ -158,14 +169,14 @@ private data class PrayerNotice(
 )
 
 @Composable
-fun NovaIslandWindow(state: DesktopState) {
+fun NovaIslandWindow(state: DesktopState, onIslandClosed: () -> Unit = {}) {
     val snapshot = state.snapshot
     val language = state.language
 
     val hoverSource = remember { MutableInteractionSource() }
     val hovered by hoverSource.collectIsHoveredAsState()
     val hoveredNow by rememberUpdatedState(hovered)
-    var pinned by remember { mutableStateOf(false) }
+    var dropped by remember { mutableStateOf(false) }
     var miniPlayer by remember { mutableStateOf(false) }
     var selectedTab by remember { mutableStateOf(IslandTab.MEDIA) }
 
@@ -344,10 +355,11 @@ fun NovaIslandWindow(state: DesktopState) {
     val mode = when {
         prayerNotice != null || dhikrReminder != null -> IslandMode.NOTICE
         miniPlayer -> IslandMode.MINI
-        hovered || pinned -> IslandMode.EXPANDED
-        else -> IslandMode.IDLE
+        dropped -> IslandMode.EXPANDED
+        else -> IslandMode.DOCKED
     }
     val targetSize = when (mode) {
+        IslandMode.DOCKED -> DockedSize
         IslandMode.IDLE -> IdleSize
         IslandMode.EXPANDED -> ExpandedSize
         IslandMode.NOTICE -> NoticeSize
@@ -361,7 +373,10 @@ fun NovaIslandWindow(state: DesktopState) {
     }
 
     Window(
-        onCloseRequest = { state.setNovaIslandEnabled(false) },
+        onCloseRequest = {
+            state.setNovaIslandEnabled(false)
+            onIslandClosed()
+        },
         state = windowState,
         undecorated = true,
         transparent = true,
@@ -371,7 +386,7 @@ fun NovaIslandWindow(state: DesktopState) {
         title = "Nova Island — نور",
         onPreviewKeyEvent = { event ->
             if (event.type == KeyEventType.KeyDown && event.key == Key.Escape) {
-                pinned = false
+                dropped = false
                 miniPlayer = false
                 if (dhikrReminder != null) dhikrReminder = null
                 if (prayerNotice != null) prayerNotice = null
@@ -385,72 +400,88 @@ fun NovaIslandWindow(state: DesktopState) {
             // Give AWT a frame to apply the new size before re-centring.
             delay(40)
             positionTopCentre(window)
+            window.isAlwaysOnTop = true
+            window.toFront()
         }
         LaunchedEffect(Unit) {
             window.isAutoRequestFocus = false
             runCatching { window.type = java.awt.Window.Type.UTILITY }
             delay(60)
+            window.isAlwaysOnTop = true
             positionTopCentre(window)
+            window.toFront()
         }
         NoorDesktopTheme(
             themeMode = snapshot.themeMode,
             isRtl = state.isRtl,
             animationsEnabled = snapshot.animationsEnabled
         ) {
-            IslandRoot(
-                state = state,
-                window = window,
-                mode = mode,
-                hoverSource = hoverSource,
-                pinned = pinned,
-                onPinnedChange = { pinned = it },
-                selectedTab = selectedTab,
-                onSelectTab = { selectedTab = it },
-                onMiniPlayer = {
-                    miniPlayer = true
-                    pinned = true
-                },
-                onExpandMini = {
-                    miniPlayer = false
-                    pinned = true
-                },
-                onCloseMini = {
-                    miniPlayer = false
-                    pinned = false
-                },
-                dhikrReminder = dhikrReminder,
-                dhikrRemaining = dhikrRemaining,
-                dhikrDuration = dhikrDuration,
-                onCloseDhikr = { dhikrReminder = null },
-                prayerNotice = prayerNotice,
-                onClosePrayer = { prayerNotice = null },
-                shownDhikr = shownDhikr,
-                onShuffleDhikr = { shownDhikr = drawDhikr() ?: shownDhikr }
-            )
+            // The original Nova Island is an LTR window; Arabic text stays RTL inside its blocks.
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                IslandRoot(
+                    state = state,
+                    window = window,
+                    mode = mode,
+                    hoverSource = hoverSource,
+                    onDock = { dropped = false },
+                    onDrop = { dropped = true },
+                    selectedTab = selectedTab,
+                    onSelectTab = { selectedTab = it },
+                    onMiniPlayer = {
+                        miniPlayer = true
+                    },
+                    onExpandMini = {
+                        miniPlayer = false
+                        dropped = true
+                    },
+                    onCloseMini = {
+                        miniPlayer = false
+                        dropped = false
+                    },
+                    dhikrReminder = dhikrReminder,
+                    dhikrRemaining = dhikrRemaining,
+                    dhikrDuration = dhikrDuration,
+                    onCloseDhikr = { dhikrReminder = null },
+                    prayerNotice = prayerNotice,
+                    onClosePrayer = { prayerNotice = null },
+                    shownDhikr = shownDhikr,
+                    onShuffleDhikr = { shownDhikr = drawDhikr() ?: shownDhikr }
+                )
+            }
         }
     }
 }
 
-/** A static preview for Settings -> Nova Island. */
+/** A static preview for Settings -> Nova Island. Mirrors the collapsed island (400x78). */
 @Composable
 fun NovaIslandPreview(language: AppLanguage, modifier: Modifier = Modifier) {
-    val gold = IslamicGoldAccent
-    val ivory = Color(0xFFF6F0E2)
-    val muted = Color(0xFFB9C7BE)
-    val shape = RoundedCornerShape(26.dp)
+    val accent = IslandAccent
+    val ivory = Color.White
+    val muted = Color(0xFFEAEAF4).copy(alpha = 0.70f)
+    val shape = RoundedCornerShape(28.dp)
     val clock = localizeDigits(LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm")), language)
     val countdown = formatClock(5_049, language)
 
     Box(
         modifier
-            .height(76.dp)
-            .shadow(10.dp, shape)
+            .height(78.dp)
+            .shadow(14.dp, shape)
             .clip(shape)
-            .background(Brush.verticalGradient(listOf(Color(0xFF071B16), Color(0xFF0B2A21))))
-            .border(1.dp, gold.copy(alpha = 0.45f), shape)
+            .background(
+                Brush.verticalGradient(listOf(Color(0xFF111118), Color(0xFF0A0A10)))
+            )
+            .border(1.dp, Color.White.copy(alpha = 0.15f), shape)
     ) {
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    listOf(Color.White.copy(alpha = 0.07f), Color.Transparent),
+                    endY = 90f
+                )
+            )
+        )
         Row(
-            Modifier.fillMaxSize().padding(horizontal = 20.dp),
+            Modifier.fillMaxSize().padding(horizontal = 18.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -462,24 +493,28 @@ fun NovaIslandPreview(language: AppLanguage, modifier: Modifier = Modifier) {
                 Text(
                     clock,
                     color = ivory,
-                    fontSize = 19.sp,
+                    fontSize = 18.sp, lineHeight = 23.sp,
                     fontWeight = FontWeight.Bold,
                     fontFamily = CairoFontFamily
                 )
-                Text(islandShortDate(language), color = muted, fontSize = 9.sp, maxLines = 1)
+                Text(islandShortDate(language), color = muted, fontSize = 10.sp, lineHeight = 12.8.sp, maxLines = 1)
             }
             Spacer(Modifier.weight(1f))
             Column(horizontalAlignment = Alignment.End) {
-                Text(
-                    tr(language, "الصلاة القادمة • العصر", "Next prayer • Asr", "Prochaine prière • Asr"),
-                    color = gold,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Filled.NightsStay, null, Modifier.size(12.dp), tint = accent)
+                    Spacer(Modifier.width(5.dp))
+                    Text(
+                        tr(language, "الصلاة القادمة • العصر", "Next prayer • Asr", "Prochaine prière • Asr"),
+                        color = accent,
+                        fontSize = 10.sp, lineHeight = 12.8.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
                 Text(
                     countdown,
                     color = ivory,
-                    fontSize = 16.sp,
+                    fontSize = 16.sp, lineHeight = 20.5.sp,
                     fontWeight = FontWeight.Bold,
                     fontFamily = CairoFontFamily
                 )
@@ -492,7 +527,7 @@ fun NovaIslandPreview(language: AppLanguage, modifier: Modifier = Modifier) {
                 .clip(RoundedCornerShape(2.dp))
                 .background(Color.White.copy(alpha = 0.08f))
         ) {
-            Box(Modifier.fillMaxWidth(0.7f).fillMaxHeight().background(gold))
+            Box(Modifier.fillMaxWidth(0.7f).fillMaxHeight().background(accent))
         }
     }
 }
@@ -511,8 +546,8 @@ private fun IslandRoot(
     window: java.awt.Window,
     mode: IslandMode,
     hoverSource: MutableInteractionSource,
-    pinned: Boolean,
-    onPinnedChange: (Boolean) -> Unit,
+    onDock: () -> Unit,
+    onDrop: () -> Unit,
     selectedTab: IslandTab,
     onSelectTab: (IslandTab) -> Unit,
     onMiniPlayer: () -> Unit,
@@ -548,27 +583,29 @@ private fun IslandRoot(
     }
 
     val sepia = snapshot.themeMode == AppThemeMode.SEPIA
-    val deepTop = if (sepia) Color(0xFF2B2116) else Color(0xFF071B16)
-    val deepBottom = if (sepia) Color(0xFF3A2B19) else Color(0xFF0B2A21)
+    val deepTop = if (sepia) Color(0xFF241B12) else Color(0xFF111118)
+    val deepBottom = if (sepia) Color(0xFF2E2114) else Color(0xFF0A0A10)
     val gold = IslamicGoldAccent
-    val ivory = Color(0xFFF6F0E2)
-    val muted = Color(0xFFB9C7BE)
+    val ivory = Color(0xFFFFFFFF)
+    val muted = Color(0xFFEAEAF4).copy(alpha = 0.70f)
+    val accent = IslandAccent
 
     val shape = when (mode) {
-        IslandMode.IDLE -> RoundedCornerShape(26.dp)
+        IslandMode.DOCKED -> RoundedCornerShape(50)
+        IslandMode.IDLE -> RoundedCornerShape(16.dp)
         IslandMode.EXPANDED -> RoundedCornerShape(34.dp)
-        IslandMode.NOTICE -> RoundedCornerShape(32.dp)
-        IslandMode.MINI -> RoundedCornerShape(24.dp)
+        IslandMode.NOTICE -> RoundedCornerShape(26.dp)
+        IslandMode.MINI -> RoundedCornerShape(22.dp)
     }
-    val accent = prayerNotice?.let { if (it.adhan) gold else Color(0xFF5EEAD4) }
+    val noticeAccent = prayerNotice?.let { if (it.adhan) gold else Color(0xFF5EEAD4) }
         ?: dhikrReminder?.accent
-        ?: gold
+        ?: accent
 
     Box(
         Modifier
             .fillMaxSize()
             .hoverable(hoverSource)
-            .padding(6.dp)
+            .padding(3.dp)
     ) {
         Box(
             Modifier
@@ -578,30 +615,33 @@ private fun IslandRoot(
                 .background(
                     Brush.verticalGradient(listOf(deepTop, deepBottom))
                 )
-                .border(
-                    1.dp,
-                    Brush.linearGradient(
-                        listOf(
-                            gold.copy(alpha = 0.62f),
-                            accent.copy(alpha = 0.28f),
-                            gold.copy(alpha = 0.10f)
-                        )
-                    ),
-                    shape
-                )
+                .border(1.dp, Color.White.copy(alpha = 0.15f), shape)
         ) {
-            // Soft emerald/gold light, like Nova's glass glow.
+            // Sheen: white highlight that fades out, as in the original glass capsule.
             Box(
                 Modifier
                     .fillMaxSize()
                     .background(
-                        Brush.radialGradient(
-                            listOf(gold.copy(alpha = 0.16f), Color.Transparent),
-                            center = Offset(620f, 0f),
-                            radius = 720f
+                        Brush.verticalGradient(
+                            listOf(Color.White.copy(alpha = 0.07f), Color.Transparent),
+                            endY = 180f
                         )
                     )
             )
+            if (mode == IslandMode.EXPANDED || mode == IslandMode.NOTICE) {
+                // Soft album glow in the bottom corner, like Nova's ambient light.
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.radialGradient(
+                                listOf(accent.copy(alpha = 0.10f), Color.Transparent),
+                                center = Offset(60f, 240f),
+                                radius = 420f
+                            )
+                        )
+                )
+            }
             AnimatedContent(
                 targetState = mode,
                 transitionSpec = {
@@ -611,6 +651,11 @@ private fun IslandRoot(
                 label = "island-mode"
             ) { current ->
                 when (current) {
+                    IslandMode.DOCKED -> DockedArrow(
+                        language = language,
+                        onDrop = onDrop
+                    )
+
                     IslandMode.IDLE -> IdleIsland(
                         state = state,
                         window = window,
@@ -623,23 +668,21 @@ private fun IslandRoot(
                         onOpen = { screen -> state.navigate(screen); MainWindowRegistry.reveal() },
                         onOpenTab = { tab ->
                             onSelectTab(tab)
-                            onPinnedChange(true)
+                            onDrop()
                         }
                     )
 
                     IslandMode.EXPANDED -> ExpandedIsland(
                         state = state,
-                        window = window,
                         next = next,
                         schedule = schedule,
                         selectedTab = selectedTab,
                         onSelectTab = onSelectTab,
                         onMiniPlayer = onMiniPlayer,
-                        pinned = pinned,
-                        onPinnedChange = onPinnedChange,
+                        onDock = onDock,
                         ivory = ivory,
                         muted = muted,
-                        gold = gold,
+                        gold = accent,
                         onOpenScreen = { screen -> state.navigate(screen); MainWindowRegistry.reveal() },
                         onOpenSettings = {
                             state.navigate(DesktopScreen.SETTINGS)
@@ -671,7 +714,7 @@ private fun IslandRoot(
                         state = state,
                         ivory = ivory,
                         muted = muted,
-                        gold = gold,
+                        gold = accent,
                         onExpand = {
                             onSelectTab(IslandTab.MEDIA)
                             onExpandMini()
@@ -681,6 +724,33 @@ private fun IslandRoot(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun DockedArrow(
+    language: AppLanguage,
+    onDrop: () -> Unit
+) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .padding(2.dp)
+            .shadow(8.dp, CircleShape)
+            .clip(CircleShape)
+            .background(
+                Brush.verticalGradient(listOf(Color(0xFF1A1A24), Color(0xFF0C0C12)))
+            )
+            .border(1.dp, Color.White.copy(alpha = 0.14f), CircleShape)
+            .clickable(onClick = onDrop),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            Icons.Filled.KeyboardArrowDown,
+            tr(language, "إظهار جزيرة نور", "Show Nour Island", "Afficher l'île Nour"),
+            Modifier.size(19.dp),
+            tint = Color.White.copy(alpha = 0.82f)
+        )
     }
 }
 
@@ -747,7 +817,7 @@ private fun IdleIsland(
                                 Text(
                                     clock,
                                     color = ivory,
-                                    fontSize = 18.sp,
+                                    fontSize = 18.sp, lineHeight = 23.sp,
                                     fontWeight = FontWeight.Bold,
                                     fontFamily = CairoFontFamily,
                                     letterSpacing = 0.4.sp
@@ -755,7 +825,7 @@ private fun IdleIsland(
                                 Text(
                                     date,
                                     color = muted,
-                                    fontSize = 10.sp,
+                                    fontSize = 10.sp, lineHeight = 12.8.sp,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     fontFamily = CairoFontFamily
@@ -768,13 +838,13 @@ private fun IdleIsland(
                                 Text(
                                     tr(language, "ذكر الآن", "Dhikr", "Dhikr"),
                                     color = gold,
-                                    fontSize = 10.sp,
+                                    fontSize = 10.sp, lineHeight = 12.8.sp,
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 Text(
                                     shownDhikr?.text ?: tr(language, "سبحان الله وبحمده", "Glory be to Allah", "Gloire à Allah"),
                                     color = ivory,
-                                    fontSize = 14.sp,
+                                    fontSize = 14.sp, lineHeight = 17.9.sp,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     fontFamily = AmiriFontFamily
@@ -790,14 +860,14 @@ private fun IdleIsland(
                                     Text(
                                         media.playerName.ifBlank { "MPRIS" },
                                         color = gold,
-                                        fontSize = 9.sp,
+                                        fontSize = 9.sp, lineHeight = 11.5.sp,
                                         fontWeight = FontWeight.SemiBold
                                     )
                                 }
                                 Text(
                                     media.title.ifBlank { tr(language, "لا يوجد تشغيل", "Nothing playing", "Rien en lecture") },
                                     color = ivory,
-                                    fontSize = 13.sp,
+                                    fontSize = 13.sp, lineHeight = 16.6.sp,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     fontFamily = CairoFontFamily
@@ -805,7 +875,7 @@ private fun IdleIsland(
                                 Text(
                                     media.artist.ifBlank { tr(language, "الوسائط", "Media", "Médias") },
                                     color = muted,
-                                    fontSize = 9.sp,
+                                    fontSize = 9.sp, lineHeight = 11.5.sp,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -827,7 +897,7 @@ private fun IdleIsland(
                     Text(
                         prayerName,
                         color = gold,
-                        fontSize = 12.sp,
+                        fontSize = 12.sp, lineHeight = 15.4.sp,
                         fontWeight = FontWeight.SemiBold,
                         fontFamily = CairoFontFamily
                     )
@@ -836,7 +906,7 @@ private fun IdleIsland(
                     Text(
                         countdown,
                         color = if (recentAdhan) RecentAdhanRed else ivory,
-                        fontSize = 16.sp,
+                        fontSize = 16.sp, lineHeight = 20.5.sp,
                         fontWeight = FontWeight.Bold,
                         fontFamily = CairoFontFamily,
                         letterSpacing = 0.5.sp
@@ -846,7 +916,7 @@ private fun IdleIsland(
                         if (recentAdhan) tr(language, "قبل", "ago", "avant")
                         else tr(language, "متبقي", "left", "restant"),
                         color = if (recentAdhan) RecentAdhanRed else muted,
-                        fontSize = 9.sp,
+                        fontSize = 9.sp, lineHeight = 11.5.sp,
                         fontWeight = if (recentAdhan) FontWeight.Bold else FontWeight.Normal,
                         modifier = Modifier.padding(bottom = 3.dp)
                     )
@@ -891,14 +961,12 @@ private fun IdleIsland(
 @Composable
 private fun ExpandedIsland(
     state: DesktopState,
-    window: java.awt.Window,
     next: com.example.data.prayer.NextPrayerInfo?,
     schedule: com.example.data.prayer.DailyPrayerSchedule?,
     selectedTab: IslandTab,
     onSelectTab: (IslandTab) -> Unit,
     onMiniPlayer: () -> Unit,
-    pinned: Boolean,
-    onPinnedChange: (Boolean) -> Unit,
+    onDock: () -> Unit,
     ivory: Color,
     muted: Color,
     gold: Color,
@@ -906,73 +974,97 @@ private fun ExpandedIsland(
     onOpenSettings: () -> Unit
 ) {
     val language = state.language
-    val snapshot = state.snapshot
-    val hijri = remember(language, snapshot.hijriDayOffset) {
-        PrayerScheduleService.hijriDate(language, snapshot.hijriDayOffset).formattedHijri(language)
-    }
     val clock = localizeDigits(LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm")), language)
-    val date = formatGregorianLong(language)
+    val date = islandShortDate(language)
+    val media = NovaMedia.state
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 14.dp)) {
-        // Header
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            NourEyes(window, snapshot.animationsEnabled, 34.dp)
-            Spacer(Modifier.width(12.dp))
-            Column {
-                Text(
-                    tr(language, "جزيرة نور", "Nour Island", "Île Nour"),
-                    color = ivory,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = CairoFontFamily
-                )
-                Text(
-                    tr(language, "Nova Island • سطح المكتب", "Nova Island • desktop", "Nova Island • bureau"),
-                    color = gold.copy(alpha = 0.85f),
-                    fontSize = 9.sp
-                )
+    Column(
+        Modifier.fillMaxSize().padding(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 14.dp)
+    ) {
+        // Top bar: source chip, centred segmented tabs, clock and window actions.
+        Box(Modifier.fillMaxWidth().height(32.dp)) {
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = Color.White.copy(alpha = 0.08f),
+                modifier = Modifier.align(Alignment.CenterStart).height(24.dp)
+            ) {
+                Row(
+                    Modifier.padding(start = 8.dp, end = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        Modifier.size(7.dp).clip(CircleShape)
+                            .background(if (media.playing) gold else muted.copy(alpha = 0.45f))
+                    )
+                    Spacer(Modifier.width(7.dp))
+                    Text(
+                        media.playerName.ifBlank {
+                            if (selectedTab == IslandTab.MEDIA) "Nour Player" else "Nour"
+                        },
+                        color = muted,
+                        fontSize = 12.sp, lineHeight = 15.4.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.widthIn(max = 96.dp)
+                    )
+                }
             }
-            Spacer(Modifier.weight(1f))
-            Column(horizontalAlignment = Alignment.End) {
-                Text(
-                    clock,
-                    color = ivory,
-                    fontSize = 21.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = CairoFontFamily
-                )
-                Text(
-                    "$date • $hijri",
-                    color = muted,
-                    fontSize = 9.sp,
-                    maxLines = 1
-                )
-            }
-            Spacer(Modifier.width(6.dp))
-            IconButton(onClick = { onPinnedChange(!pinned) }, modifier = Modifier.size(32.dp)) {
-                Icon(
-                    Icons.Filled.PushPin,
-                    tr(language, "تثبيت", "Pin", "Épingler"),
-                    Modifier.size(16.dp),
-                    tint = if (pinned) gold else muted
-                )
-            }
-            IconButton(onClick = onOpenSettings, modifier = Modifier.size(32.dp)) {
-                Icon(Icons.Filled.Settings, tr(language, "الإعدادات", "Settings", "Réglages"), Modifier.size(17.dp), tint = muted)
-            }
-            IconButton(onClick = { onPinnedChange(false) }, modifier = Modifier.size(32.dp)) {
-                Icon(Icons.Filled.KeyboardArrowUp, tr(language, "طي", "Collapse", "Réduire"), Modifier.size(20.dp), tint = muted)
+
+            IslandTabBar(
+                selected = selectedTab,
+                language = language,
+                muted = muted,
+                onSelect = onSelectTab,
+                modifier = Modifier.align(Alignment.Center)
+            )
+
+            Row(
+                Modifier.align(Alignment.CenterEnd),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        clock,
+                        color = ivory,
+                        fontSize = 13.sp,
+                        lineHeight = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        fontFamily = CairoFontFamily
+                    )
+                    Text(date, color = muted.copy(alpha = 0.78f), fontSize = 8.sp, lineHeight = 10.sp, maxLines = 1)
+                }
+                Spacer(Modifier.width(4.dp))
+                IconButton(
+                    onClick = { onOpenScreen(DesktopScreen.DASHBOARD) },
+                    modifier = Modifier.size(26.dp)
+                ) {
+                    Icon(
+                        Icons.Filled.OpenInFull,
+                        tr(language, "فتح نور", "Open Nour", "Ouvrir Nour"),
+                        Modifier.size(13.dp),
+                        tint = muted
+                    )
+                }
+                IconButton(onClick = onOpenSettings, modifier = Modifier.size(26.dp)) {
+                    Icon(
+                        Icons.Filled.Settings,
+                        tr(language, "الإعدادات", "Settings", "Réglages"),
+                        Modifier.size(14.dp),
+                        tint = muted
+                    )
+                }
+                IconButton(onClick = onDock, modifier = Modifier.size(26.dp)) {
+                    Icon(
+                        Icons.Filled.KeyboardArrowUp,
+                        tr(language, "طي", "Collapse", "Réduire"),
+                        Modifier.size(18.dp),
+                        tint = muted
+                    )
+                }
             }
         }
 
-        Spacer(Modifier.height(10.dp))
-        IslandTabBar(
-            selected = selectedTab,
-            language = language,
-            gold = gold,
-            muted = muted,
-            onSelect = onSelectTab
-        )
         Spacer(Modifier.height(10.dp))
 
         Box(Modifier.fillMaxWidth().weight(1f)) {
@@ -1038,12 +1130,16 @@ private fun MiniIsland(
 ) {
     val language = state.language
     val media = NovaMedia.state
-    Box(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp)) {
+    Box(Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 7.dp)) {
         Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
             Box(
-                Modifier.size(60.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(Brush.linearGradient(listOf(Color(0xFF1E5B4A), Color(0xFF12352A), Color(0xFF302415))))
+                Modifier.size(46.dp)
+                    .clip(RoundedCornerShape(13.dp))
+                    .background(
+                        Brush.linearGradient(
+                            listOf(Color(0xFF2A2A3A), Color(0xFF14141E), Color(0xFF232033))
+                        )
+                    )
                     .clickable { onExpand() },
                 contentAlignment = Alignment.Center
             ) {
@@ -1051,15 +1147,15 @@ private fun MiniIsland(
                 if (art != null) {
                     Image(art, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                 } else {
-                    Icon(Icons.Filled.MusicNote, null, Modifier.size(26.dp), tint = gold.copy(alpha = 0.7f))
+                    Icon(Icons.Filled.MusicNote, null, Modifier.size(22.dp), tint = ivory.copy(alpha = 0.55f))
                 }
             }
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(9.dp))
             Column(Modifier.weight(1f).clickable { onExpand() }) {
                 Text(
                     media.title.ifBlank { tr(language, "لا يوجد شيء قيد التشغيل", "Nothing playing", "Rien en lecture") },
                     color = ivory,
-                    fontSize = 13.sp,
+                    fontSize = 12.sp, lineHeight = 15.4.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -1068,7 +1164,7 @@ private fun MiniIsland(
                 Text(
                     media.artist.ifBlank { media.playerName.ifBlank { "MPRIS" } },
                     color = muted,
-                    fontSize = 9.sp,
+                    fontSize = 9.sp, lineHeight = 11.5.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -1079,9 +1175,9 @@ private fun MiniIsland(
                     media.positionMs
                 }
                 Box(
-                    Modifier.fillMaxWidth().padding(top = 5.dp).height(2.dp)
+                    Modifier.fillMaxWidth().padding(top = 4.dp).height(2.dp)
                         .clip(RoundedCornerShape(2.dp))
-                        .background(Color.White.copy(alpha = 0.08f))
+                        .background(Color.White.copy(alpha = 0.10f))
                 ) {
                     Box(
                         Modifier.fillMaxWidth(
@@ -1090,32 +1186,32 @@ private fun MiniIsland(
                     )
                 }
             }
-            Spacer(Modifier.width(6.dp))
-            IconButton(onClick = { NovaMedia.previous() }, modifier = Modifier.size(28.dp)) {
-                Icon(Icons.Filled.SkipPrevious, null, Modifier.size(17.dp), tint = ivory)
+            Spacer(Modifier.width(4.dp))
+            IconButton(onClick = { NovaMedia.previous() }, modifier = Modifier.size(26.dp)) {
+                Icon(Icons.Filled.SkipPrevious, null, Modifier.size(15.dp), tint = ivory)
             }
             Surface(
-                Modifier.size(38.dp).clickable { NovaMedia.playPause() },
+                Modifier.size(34.dp).clickable { NovaMedia.playPause() },
                 shape = CircleShape,
-                color = gold.copy(alpha = 0.2f)
+                color = Color.White.copy(alpha = 0.14f)
             ) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Icon(
                         if (media.playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                         null,
-                        Modifier.size(22.dp),
-                        tint = gold
+                        Modifier.size(20.dp),
+                        tint = ivory
                     )
                 }
             }
-            IconButton(onClick = { NovaMedia.next() }, modifier = Modifier.size(28.dp)) {
-                Icon(Icons.Filled.SkipNext, null, Modifier.size(17.dp), tint = ivory)
+            IconButton(onClick = { NovaMedia.next() }, modifier = Modifier.size(26.dp)) {
+                Icon(Icons.Filled.SkipNext, null, Modifier.size(15.dp), tint = ivory)
             }
-            IconButton(onClick = onExpand, modifier = Modifier.size(28.dp)) {
-                Icon(Icons.Filled.OpenInFull, null, Modifier.size(14.dp), tint = muted)
+            IconButton(onClick = onExpand, modifier = Modifier.size(24.dp)) {
+                Icon(Icons.Filled.OpenInFull, null, Modifier.size(12.dp), tint = muted)
             }
-            IconButton(onClick = onClose, modifier = Modifier.size(28.dp)) {
-                Icon(Icons.Filled.Close, null, Modifier.size(14.dp), tint = muted)
+            IconButton(onClick = onClose, modifier = Modifier.size(24.dp)) {
+                Icon(Icons.Filled.Close, null, Modifier.size(12.dp), tint = muted)
             }
         }
     }
@@ -1139,23 +1235,23 @@ private fun NoticeIsland(
     if (prayerNotice != null) {
         val accent = if (prayerNotice.adhan) IslamicGoldAccent else Color(0xFF5EEAD4)
         Box(Modifier.fillMaxSize()) {
-            Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 16.dp)) {
+            Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Surface(
                         shape = RoundedCornerShape(50),
                         color = accent.copy(alpha = 0.14f)
                     ) {
                         Row(
-                            Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
                                 if (prayerNotice.adhan) Icons.Filled.NotificationsActive else Icons.Filled.NightsStay,
                                 null,
-                                Modifier.size(12.dp),
+                                Modifier.size(10.dp),
                                 tint = accent
                             )
-                            Spacer(Modifier.width(6.dp))
+                            Spacer(Modifier.width(5.dp))
                             Text(
                                 if (prayerNotice.adhan) {
                                     tr(language, "الأذان", "Adhan", "Adhan")
@@ -1163,49 +1259,51 @@ private fun NoticeIsland(
                                     tr(language, "تنبيه الصلاة", "Prayer heads-up", "Rappel de prière")
                                 },
                                 color = accent,
-                                fontSize = 10.sp,
+                                fontSize = 9.sp, lineHeight = 11.5.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
                     }
                     Spacer(Modifier.weight(1f))
-                    IconButton(onClick = onClosePrayer, modifier = Modifier.size(26.dp)) {
-                        Icon(Icons.Filled.Close, tr(language, "إغلاق", "Close", "Fermer"), Modifier.size(14.dp), tint = muted)
+                    IconButton(onClick = onClosePrayer, modifier = Modifier.size(22.dp)) {
+                        Icon(Icons.Filled.Close, tr(language, "إغلاق", "Close", "Fermer"), Modifier.size(12.dp), tint = muted)
                     }
                 }
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    prayerNotice.title,
-                    color = muted,
-                    fontSize = 12.sp
-                )
+                Spacer(Modifier.height(3.dp))
+                Text(prayerNotice.title, color = muted, fontSize = 11.sp, lineHeight = 14.1.sp)
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text(
                         prayerNotice.prayerName,
                         color = ivory,
-                        fontSize = 30.sp,
+                        fontSize = 22.sp, lineHeight = 28.2.sp,
                         fontWeight = FontWeight.Bold,
                         fontFamily = CairoFontFamily
                     )
-                    Spacer(Modifier.width(10.dp))
+                    Spacer(Modifier.width(8.dp))
                     Text(
                         prayerNotice.time,
                         color = accent,
-                        fontSize = 18.sp,
+                        fontSize = 14.sp, lineHeight = 17.9.sp,
                         fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(bottom = 4.dp)
+                        modifier = Modifier.padding(bottom = 2.dp)
                     )
                     Spacer(Modifier.weight(1f))
-                    TextButton(onClick = onOpenPrayer) {
+                    TextButton(onClick = onOpenPrayer, contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp)) {
                         Text(
                             tr(language, "أوقات الصلاة", "Prayer times", "Horaires"),
                             color = accent,
-                            fontSize = 11.sp
+                            fontSize = 9.sp, lineHeight = 11.5.sp
                         )
-                        Icon(Icons.Filled.ArrowForward, null, Modifier.size(14.dp), tint = accent)
+                        Icon(Icons.Filled.ArrowForward, null, Modifier.size(12.dp), tint = accent)
                     }
                 }
-                Text(prayerNotice.detail, color = muted, fontSize = 10.sp)
+                Text(
+                    prayerNotice.detail,
+                    color = muted,
+                    fontSize = 9.sp, lineHeight = 11.5.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
         return
@@ -1214,42 +1312,36 @@ private fun NoticeIsland(
     val reminder = dhikrReminder ?: return
     val accent = reminder.accent
     Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 14.dp)) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 9.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Surface(shape = RoundedCornerShape(50), color = accent.copy(alpha = 0.14f)) {
                     Row(
-                        Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(dhikrIcon(reminder.item.kind), null, Modifier.size(12.dp), tint = accent)
-                        Spacer(Modifier.width(6.dp))
+                        Icon(dhikrIcon(reminder.item.kind), null, Modifier.size(10.dp), tint = accent)
+                        Spacer(Modifier.width(5.dp))
                         Text(
                             dhikrKindLabel(reminder.item.kind, language),
                             color = accent,
-                            fontSize = 10.sp,
+                            fontSize = 9.sp, lineHeight = 11.5.sp,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
                 }
                 Spacer(Modifier.weight(1f))
-                Text(
-                    tr(language, "مرّر المؤشر للإيقاف المؤقت", "Hover to pause", "Survoler pour suspendre"),
-                    color = muted.copy(alpha = 0.65f),
-                    fontSize = 8.sp
-                )
-                IconButton(onClick = onCloseDhikr, modifier = Modifier.size(26.dp)) {
-                    Icon(Icons.Filled.Close, tr(language, "إغلاق", "Close", "Fermer"), Modifier.size(14.dp), tint = muted)
+                IconButton(onClick = onCloseDhikr, modifier = Modifier.size(22.dp)) {
+                    Icon(Icons.Filled.Close, tr(language, "إغلاق", "Close", "Fermer"), Modifier.size(12.dp), tint = muted)
                 }
             }
-            Spacer(Modifier.height(4.dp))
             Text(
                 reminder.item.text,
                 color = ivory,
                 fontFamily = AmiriFontFamily,
-                fontSize = 23.sp,
-                lineHeight = 34.sp,
+                fontSize = 15.sp,
+                lineHeight = 21.sp,
                 textAlign = TextAlign.Center,
-                maxLines = 3,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth().weight(1f)
             )
@@ -1257,17 +1349,20 @@ private fun NoticeIsland(
                 Text(
                     reminder.item.reference,
                     color = muted,
-                    fontSize = 9.sp,
+                    fontSize = 8.sp, lineHeight = 10.2.sp,
                     modifier = Modifier.weight(1f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                TextButton(onClick = onOpenAzkar) {
-                    Text(tr(language, "فتح الأذكار", "Open azkar", "Ouvrir azkar"), fontSize = 9.sp, color = accent)
-                }
+                Text(
+                    tr(language, "فتح الأذكار", "Open azkar", "Ouvrir azkar"),
+                    color = accent,
+                    fontSize = 8.sp, lineHeight = 10.2.sp,
+                    modifier = Modifier.clickable { onOpenAzkar() }
+                )
             }
             Box(
-                Modifier.fillMaxWidth().height(2.dp).clip(RoundedCornerShape(2.dp))
+                Modifier.fillMaxWidth().padding(top = 3.dp).height(2.dp).clip(RoundedCornerShape(2.dp))
                     .background(Color.White.copy(alpha = 0.08f))
             ) {
                 Box(
